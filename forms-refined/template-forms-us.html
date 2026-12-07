@@ -5375,7 +5375,11 @@
 
           <div class="reg-extra-fields" id="reg-extra-fields">
             <!-- No Postal code here: the Business ZIP code above already covers it. -->
-            <div class="fi-wrap"><label class="fi-label">City</label><input class="fi-field" type="text" id="reg-city" placeholder="Enter your city" autocomplete="address-level2" oninput="this.classList.remove('is-invalid'); regValidateStep2()" onkeydown="regStepEnter(event,'reg-account-btn')"/></div>
+            <!-- City + State side by side (US address); State pre-fills and locks from the business record, same as City. -->
+            <div class="fi-row">
+              <div class="fi-wrap"><label class="fi-label">City</label><input class="fi-field" type="text" id="reg-city" placeholder="Enter your city" autocomplete="address-level2" oninput="this.classList.remove('is-invalid'); regValidateStep2()" onkeydown="regStepEnter(event,'reg-account-btn')"/></div>
+              <div class="fi-wrap"><label class="fi-label" for="reg-state">State</label><input class="fi-field" type="text" id="reg-state" placeholder="Enter your state" autocomplete="address-level1" oninput="this.classList.remove('is-invalid'); regValidateStep2()" onkeydown="regStepEnter(event,'reg-account-btn')"/></div>
+            </div>
             <div class="fi-wrap">
               <label class="fi-label">Business phone number</label>
               <div class="fi-phone-row">
@@ -5879,7 +5883,11 @@
 
           <div class="reg-extra-fields" id="rs-extra-fields">
             <!-- No Postal code here: the Business ZIP code above already covers it. -->
-            <div class="fi-wrap"><label class="fi-label">City</label><input class="fi-field" type="text" id="rs-city" placeholder="Enter your city" autocomplete="address-level2" oninput="this.classList.remove('is-invalid'); rsValidate()" onkeydown="regStepEnter(event,'rs-continue-btn')"/></div>
+            <!-- City + State side by side (US address); State pre-fills and locks from the business record, same as City. -->
+            <div class="fi-row">
+              <div class="fi-wrap"><label class="fi-label">City</label><input class="fi-field" type="text" id="rs-city" placeholder="Enter your city" autocomplete="address-level2" oninput="this.classList.remove('is-invalid'); rsValidate()" onkeydown="regStepEnter(event,'rs-continue-btn')"/></div>
+              <div class="fi-wrap"><label class="fi-label" for="rs-state">State</label><input class="fi-field" type="text" id="rs-state" placeholder="Enter your state" autocomplete="address-level1" oninput="this.classList.remove('is-invalid'); rsValidate()" onkeydown="regStepEnter(event,'rs-continue-btn')"/></div>
+            </div>
             <div class="fi-wrap">
               <label class="fi-label">Business phone number</label>
               <div class="fi-phone-row">
@@ -7545,6 +7553,7 @@
       document.getElementById('reg-extra-fields').classList.add('is-visible');
       document.getElementById('reg-address').disabled = !!biz.address;
       document.getElementById('reg-city').disabled    = !!biz.city;
+      document.getElementById('reg-state').disabled = !!biz.state;
       document.getElementById('reg-phone').disabled   = !!biz.phone;
       // Country code is part of the same phone field, on file just like
       // the number itself — lock the trigger alongside reg-phone so it
@@ -7558,11 +7567,12 @@
       // card resets (regHideBizCard()).
       document.getElementById('reg-address').classList.toggle('is-invalid', !biz.address);
       document.getElementById('reg-city').classList.toggle('is-invalid', !biz.city);
+      document.getElementById('reg-state').classList.toggle('is-invalid', !biz.state);
       document.getElementById('reg-phone').classList.toggle('is-invalid', !biz.phone);
       // Whatever the record is missing must be filled before Continue
-      ['reg-city', 'reg-phone'].forEach(function(id) {
+      ['reg-city', 'reg-state', 'reg-phone'].forEach(function(id) {
         var el = document.getElementById(id);
-        if (!biz[id === 'reg-city' ? 'city' : 'phone']) el.dataset.missing = '1'; else delete el.dataset.missing;
+        if (!biz[id.replace('reg-', '')]) el.dataset.missing = '1'; else delete el.dataset.missing;
       });
     }
 
@@ -7586,10 +7596,10 @@
       document.getElementById('reg-biz-card-phone').textContent   = '';
       document.getElementById('reg-address-wrap').classList.remove('is-visible');
       document.getElementById('reg-extra-fields').classList.remove('is-visible');
-      ['reg-address', 'reg-city', 'reg-phone', 'reg-phone-code-trigger'].forEach(function(id) {
+      ['reg-address', 'reg-city', 'reg-state', 'reg-phone', 'reg-phone-code-trigger'].forEach(function(id) {
         document.getElementById(id).disabled = false;
       });
-      ['reg-address', 'reg-city', 'reg-phone'].forEach(function(id) {
+      ['reg-address', 'reg-city', 'reg-state', 'reg-phone'].forEach(function(id) {
         document.getElementById(id).classList.remove('is-invalid');
         delete document.getElementById(id).dataset.missing;
       });
@@ -7610,6 +7620,7 @@
         regHideBizCard();
         document.getElementById('reg-address').value    = '';
         document.getElementById('reg-city').value       = '';
+        document.getElementById('reg-state').value = '';
         regPhoneCodeSetValue('reg-phone-code', '+1');
         document.getElementById('reg-phone').value      = '';
         return;
@@ -7647,6 +7658,7 @@
       // regApplyBusinessRecord() decides card vs. locked-but-visible fields.
       document.getElementById('reg-address').value    = biz.address;
       document.getElementById('reg-city').value       = biz.city;
+      document.getElementById('reg-state').value = biz.state || '';
       regPhoneCodeSetValue('reg-phone-code', biz.dialCode);
       document.getElementById('reg-phone').value      = biz.phone;
       regApplyBusinessRecord(name, biz);
@@ -7662,6 +7674,7 @@
       document.getElementById('reg-extra-fields').classList.add('is-visible');
       document.getElementById('reg-address').value    = '';
       document.getElementById('reg-city').value       = '';
+      document.getElementById('reg-state').value = '';
       regPhoneCodeSetValue('reg-phone-code', '+1');
       document.getElementById('reg-phone').value      = '';
       document.getElementById('reg-business-type').value = '';
@@ -7731,7 +7744,7 @@
         ok = ok && document.getElementById('reg-business-type').value !== '';
       }
       // Fields an incomplete record is missing (flagged in regApplyBusinessRecord) must be filled
-      ok = ok && !['reg-city', 'reg-phone'].some(function(id) { var el = document.getElementById(id); return el.dataset.missing && !el.value.trim(); });
+      ok = ok && !['reg-city', 'reg-state', 'reg-phone'].some(function(id) { var el = document.getElementById(id); return el.dataset.missing && !el.value.trim(); });
 
       // Business Address is revealed whenever the selected/entered business
       // record is incomplete (regApplyBusinessRecord()) or custom — still
@@ -8114,6 +8127,7 @@
       ['reg-biz-card', 'reg-address-wrap', 'reg-extra-fields', 'reg-business-type-wrap'].forEach(function(id) { delete document.getElementById(id).dataset.cHidden; });
       document.getElementById('reg-address').value        = '';
       document.getElementById('reg-city').value           = '';
+      document.getElementById('reg-state').value = '';
       regPhoneCodeSetValue('reg-phone-code', '+1');
       document.getElementById('reg-phone').value          = '';
       regHideBizCard();
@@ -8847,7 +8861,7 @@
       // Business type: required whenever the dropdown is shown (no type from the lookup)
       if (document.getElementById('rs-business-type-wrap').classList.contains('is-visible') && !document.getElementById('rs-business-type').value) return false;
       // Fields an incomplete record is missing (flagged in rsApplyBusinessRecord) must be filled
-      if (['rs-city', 'rs-phone'].some(function(id) { var el = document.getElementById(id); return el.dataset.missing && !el.value.trim(); })) return false;
+      if (['rs-city', 'rs-state', 'rs-phone'].some(function(id) { var el = document.getElementById(id); return el.dataset.missing && !el.value.trim(); })) return false;
       return true;
     }
     function rsValidate() {
@@ -9094,6 +9108,7 @@
         rsHideBizCard();
         document.getElementById('rs-address').value = '';
         document.getElementById('rs-city').value    = '';
+        document.getElementById('rs-state').value = '';
         regPhoneCodeSetValue('rs-phone-code', '+1');
         document.getElementById('rs-phone').value   = '';
         return;
@@ -9142,6 +9157,7 @@
       if (!biz) return;
       document.getElementById('rs-address').value = biz.address;
       document.getElementById('rs-city').value    = biz.city;
+      document.getElementById('rs-state').value = biz.state || '';
       regPhoneCodeSetValue('rs-phone-code', biz.dialCode);
       document.getElementById('rs-phone').value   = biz.phone;
       rsApplyBusinessRecord(name, biz);
@@ -9166,6 +9182,7 @@
       document.getElementById('rs-extra-fields').classList.add('is-visible');
       document.getElementById('rs-address').value = '';
       document.getElementById('rs-city').value    = '';
+      document.getElementById('rs-state').value = '';
       regPhoneCodeSetValue('rs-phone-code', '+1');
       document.getElementById('rs-phone').value   = '';
       document.getElementById('rs-business-type').value = '';
@@ -9199,6 +9216,7 @@
       document.getElementById('rs-extra-fields').classList.add('is-visible');
       document.getElementById('rs-address').disabled = !!biz.address;
       document.getElementById('rs-city').disabled    = !!biz.city;
+      document.getElementById('rs-state').disabled = !!biz.state;
       document.getElementById('rs-phone').disabled   = !!biz.phone;
       document.getElementById('rs-phone-code-trigger').disabled = !!biz.phone;
 
@@ -9206,10 +9224,11 @@
       // with a red border — see regApplyBusinessRecord()'s identical block.
       document.getElementById('rs-address').classList.toggle('is-invalid', !biz.address);
       document.getElementById('rs-city').classList.toggle('is-invalid', !biz.city);
+      document.getElementById('rs-state').classList.toggle('is-invalid', !biz.state);
       document.getElementById('rs-phone').classList.toggle('is-invalid', !biz.phone);
-      ['rs-city', 'rs-phone'].forEach(function(id) {
+      ['rs-city', 'rs-state', 'rs-phone'].forEach(function(id) {
         var el = document.getElementById(id);
-        if (!biz[id === 'rs-city' ? 'city' : 'phone']) el.dataset.missing = '1'; else delete el.dataset.missing;
+        if (!biz[id.replace('rs-', '')]) el.dataset.missing = '1'; else delete el.dataset.missing;
       });
     }
 
@@ -9233,10 +9252,10 @@
       document.getElementById('rs-biz-card-phone').textContent   = '';
       document.getElementById('rs-address-wrap').classList.remove('is-visible');
       document.getElementById('rs-extra-fields').classList.remove('is-visible');
-      ['rs-address', 'rs-city', 'rs-phone', 'rs-phone-code-trigger'].forEach(function(id) {
+      ['rs-address', 'rs-city', 'rs-state', 'rs-phone', 'rs-phone-code-trigger'].forEach(function(id) {
         document.getElementById(id).disabled = false;
       });
-      ['rs-address', 'rs-city', 'rs-phone'].forEach(function(id) {
+      ['rs-address', 'rs-city', 'rs-state', 'rs-phone'].forEach(function(id) {
         document.getElementById(id).classList.remove('is-invalid');
         delete document.getElementById(id).dataset.missing;
       });
@@ -9457,6 +9476,7 @@
       rsHideBizCard();
       document.getElementById('rs-address').value = '';
       document.getElementById('rs-city').value    = '';
+      document.getElementById('rs-state').value = '';
       regPhoneCodeSetValue('rs-phone-code', '+1');
       document.getElementById('rs-phone').value   = '';
       // Step 2 back to its default: only this page's product ticked
