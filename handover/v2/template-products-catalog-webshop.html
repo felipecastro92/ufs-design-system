@@ -2443,6 +2443,159 @@
     .ufs-tile__cta { padding: 0 var(--space-4); margin-top: auto; }
     .ufs-tile__cta .btn { width: 100%; }
 
+    /* ==========================================================================
+       PROMOTION TILE — .ufs-promotion-tile
+       Sits in a product catalog grid to highlight one product or promotion.
+       A standalone component, NOT a .ufs-tile modifier: the catalog grid's
+       ≤768px rules reflow every .ufs-tile into a 140px image list row, and
+       this tile must never take that shape.
+       Anatomy: full-bleed <picture> background (desktop + mobile sources) →
+       tags (reuses .ufs-tile__badge, so tags read identical to product tiles)
+       → h3 title + description → product shot → full-width primary CTA
+       pinned to the bottom.
+       The whole tile is the link (<a>); the CTA is a styled <span>, not a
+       nested button, so there is exactly one click target.
+       Variants: --light (Squid Ink text, no scrim; for bright backgrounds)
+                 --dark  (Salt text over a Squid Ink scrim; for dark images)
+       Desktop/tablet (≥769px): same column footprint as a product tile and
+       stretches to the grid row height; product shot sits below the text.
+       Mobile (≤768px): full-width inset card, fixed 328px height, product
+       shot to the right of the text.
+       ========================================================================== */
+    .ufs-promotion-tile {
+      position: relative; isolation: isolate;
+      display: flex; flex-direction: column;
+      min-width: 0; width: 100%;
+      padding: var(--space-4); /* = product tile inset, so tags and CTA line up with the neighbouring tiles */
+      border-radius: var(--radius-md);
+      background-color: var(--color-mushroom-100);
+      color: var(--color-brand-dark);
+      font-family: var(--font-family); /* re-reads the token, so [dir="rtl"] switches to IBM Plex Arabic */
+      text-decoration: none;
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ufs-promotion-tile:focus-visible { outline: 2px solid var(--color-brand-primary); outline-offset: 3px; }
+    @media (hover: hover) and (pointer: fine) {
+      .ufs-promotion-tile:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+      .ufs-promotion-tile:hover .ufs-promotion-tile__bg img { transform: scale(1.06); }
+      .ufs-promotion-tile:hover .ufs-promotion-tile__shot img { transform: translateY(-4px); }
+      .ufs-promotion-tile:hover .btn-primary { background: var(--color-orange-900); border-color: var(--color-orange-900); }
+    }
+
+    /* Background — same split as .ufs-tile__topic-media: a clipped frame
+       holding the zoomable layer, so the tile itself never needs
+       overflow:hidden (which would clip its own hover shadow).
+       <picture> + <source media> = art direction: the browser downloads only
+       the image for the current breakpoint. */
+    .ufs-promotion-tile__bg { position: absolute; inset: 0; z-index: -2; overflow: hidden; border-radius: inherit; display: block; }
+    .ufs-promotion-tile__bg img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; transition: transform 0.35s ease; }
+
+    .ufs-promotion-tile__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+    /* .ufs-tile__badge is absolutely positioned on product tiles — here the
+       tags sit in flow above the title. */
+    .ufs-promotion-tile .ufs-tile__badge { position: static; }
+
+    .ufs-promotion-tile__content { display: flex; flex-direction: column; gap: var(--space-3); }
+    /* Styled as DS Heading 5 (20px / 1.4 / 600, no letter-spacing; 18px
+       on mobile) — the element stays an <h3> for document outline, same
+       pattern as .ufs-tile__title (h3 element, h6 styling). */
+    .ufs-promotion-tile__title {
+      margin: 0; color: inherit;
+      font-size: var(--text-h5-size); font-weight: var(--text-h5-w);
+      line-height: var(--text-h5-lh); letter-spacing: normal;
+    }
+    .ufs-promotion-tile__desc { font-size: var(--text-body-sm-size); line-height: var(--text-body-sm-lh); font-weight: 600; color: inherit; }
+    .ufs-promotion-tile__desc p, .ufs-promotion-tile__desc ul { margin: 0; }
+    .ufs-promotion-tile__desc ul { padding: 0; list-style: none; }
+    .ufs-promotion-tile__desc li::before { content: '•'; margin-inline-end: var(--space-1); }
+
+    /* Product shot — the promotion tile must never set the row height: the
+       neighbouring product tiles do. The shot area takes NO intrinsic height
+       (flex-basis 0 + absolutely positioned img), so the tile is only as tall
+       as tags + text + CTA, then stretches to the row (grid align: stretch)
+       and the packshot scales down, proportions kept, into whatever space is
+       left. Capped at 240px so it never upscales in a tall row; 120px
+       min-height keeps a usable shot if the tile ever sits in a row alone.
+       Transparent PNG/WebP cut-out, contained (never cropped). */
+    .ufs-promotion-tile__shot {
+      position: relative;
+      flex: 1 1 0; min-height: 120px;
+    }
+    .ufs-promotion-tile__shot img {
+      position: absolute; inset: var(--space-4) var(--space-2); margin: auto;
+      width: auto; height: auto;
+      max-width: calc(100% - var(--space-4));
+      max-height: min(240px, calc(100% - var(--space-8)));
+      filter: drop-shadow(0 12px 16px rgba(0,0,0,0.25));
+      transition: transform 0.35s ease;
+    }
+
+    .ufs-promotion-tile__cta { margin-top: auto; }
+    .ufs-promotion-tile__cta .btn { width: 100%; pointer-events: none; }
+
+    /* --light: Squid Ink text straight on the image, no scrim. */
+    .ufs-promotion-tile--light { color: var(--color-brand-dark); }
+    /* --dark: Salt text; a Squid Ink scrim guarantees contrast whatever
+       image the CMS supplies (heaviest behind the text block). */
+    .ufs-promotion-tile--dark { color: var(--color-salt); background-color: var(--color-brand-dark); }
+    .ufs-promotion-tile--dark::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--color-brand-dark) 65%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 15%, transparent) 55%, color-mix(in srgb, var(--color-brand-dark) 40%, transparent) 100%);
+    }
+
+    /* --image-only: no tags/text/packshot — the artwork itself carries the
+       message (its <img> keeps real alt text, so the picture is NOT
+       aria-hidden here). Only the CTA sits on top, pinned to the bottom.
+       Desktop height still comes from the row; min-height covers a row
+       with no product tiles beside it. */
+    .ufs-promotion-tile--image-only { min-height: 480px; background-color: var(--color-mushroom-100); }
+
+    /* --headline: tag + title + CTA only, over artwork designed to carry
+       text (plain area where the copy sits) — so no scrim, no description,
+       no packshot. Pair with --dark / --light for the text colour. */
+    .ufs-promotion-tile--headline::before { display: none; }
+
+    @media (max-width: 768px) {
+      /* Full-width inset card inside the zero-gap list grid; fixed 328px.
+         Text left, product shot right (top-aligned), CTA full width below. */
+      .ufs-promotion-tile {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 38%;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "tags shot" "content shot" "cta cta";
+        column-gap: var(--space-4);
+        width: auto; min-height: 0; height: 328px;
+        margin: var(--space-4);
+        padding: var(--space-5);
+      }
+      .ufs-promotion-tile__tags { grid-area: tags; margin-bottom: var(--space-3); }
+      /* Fixed 328px height: long copy fades out instead of pushing the CTA. */
+      .ufs-promotion-tile__content { grid-area: content; gap: var(--space-2); min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent); }
+      .ufs-promotion-tile__title { font-size: var(--text-h5-mob-size); }
+      /* Back to in-flow sizing: on mobile the shot has its own grid column
+         and the tile height is fixed at 328px, so nothing to fit against. */
+      .ufs-promotion-tile__shot { grid-area: shot; display: flex; align-items: flex-start; justify-content: center; min-height: 0; padding: var(--space-2) 0 var(--space-3); }
+      .ufs-promotion-tile__shot img { position: static; margin: 0; max-width: 100%; max-height: 170px; }
+      .ufs-promotion-tile__cta { grid-area: cta; margin-top: var(--space-3); }
+      /* No packshot (any content variant, incl. headline): the text takes the
+         full width instead of leaving the 38% shot column empty. */
+      .ufs-promotion-tile:not(.ufs-promotion-tile--image-only):not(:has(.ufs-promotion-tile__shot)) { grid-template-columns: 1fr; grid-template-areas: "tags" "content" "cta"; }
+      /* Image-only: single column, CTA alone at the bottom. */
+      .ufs-promotion-tile--image-only { grid-template-columns: 1fr; grid-template-rows: 1fr auto; grid-template-areas: "." "cta"; min-height: 0; }
+      .ufs-promotion-tile--dark::before {
+        background: linear-gradient(to right, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);
+      }
+      [dir="rtl"] .ufs-promotion-tile--dark::before {
+        background: linear-gradient(to left, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ufs-promotion-tile, .ufs-promotion-tile__bg img, .ufs-promotion-tile__shot img { transition: none; }
+      .ufs-promotion-tile:hover, .ufs-promotion-tile:hover .ufs-promotion-tile__bg img, .ufs-promotion-tile:hover .ufs-promotion-tile__shot img { transform: none; }
+    }
+
     /* Catalog grid — 4 cols, 2 cols ≤1279px, inline rows ≤768px (as template-products-catalog.html) */
     /* Desktop/tablet grid = catalog's .pg-catalog-grid; .x-grid only adds the prototype's mobile layout below */
     @media (max-width: 768px) {
@@ -7006,9 +7159,58 @@
         : '<p class="x-packinfo"><b>Single ' + unitSize(p) + '</b></p>';
     }
 
+    /* ───────────────────────── Promotion tiles ─────────────────────────
+       .ufs-promotion-tile (see CSS) — spliced into the rendered product grid
+       at fixed 1-based slots, under both tile concepts. Copy deliberately
+       kept in its source languages (SL / DE / NL) as specified. */
+    var PROMO_TILES = [
+      { slot: 3,  html: `
+        <a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+          <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+            <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+            <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+          </picture>
+          <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">Novo</span></div>
+          <div class="ufs-promotion-tile__content">
+            <h3 class="ufs-promotion-tile__title">Knorr Professional omaka Hollandaise&nbsp;1&nbsp;l</h3>
+            <div class="ufs-promotion-tile__desc">
+              <p>Idealna za:</p>
+              <ul><li>jajca Benedikt</li><li>ribe</li><li>šparglje</li><li>zelenjavo</li></ul>
+            </div>
+          </div>
+          <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional omaka Hollandaise 1 l" loading="lazy"></div>
+          <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Oglejte si izdelek</span></div>
+        </a>
+      ` },   // light: tags + title + description + packshot + CTA
+      { slot: 6,  html: `
+        <a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+          <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+            <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+          </picture>
+          <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 Treuepunkte gratis</span></div>
+          <div class="ufs-promotion-tile__content">
+            <h3 class="ufs-promotion-tile__title">Wir belohnen deine erste Bestellung!</h3>
+          </div>
+          <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Zu den Aktionsdetails</span></div>
+        </a>
+      ` },   // headline (dark text colour, no scrim): tag + title + CTA
+      { slot: 10, html: `
+        <a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+          <picture class="ufs-promotion-tile__bg">
+            <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="Plantaardig alternatief voor kookroom – Knorr Professional Creamy Cooking Plant Based 1L" loading="lazy">
+          </picture>
+          <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Bestel nu!</span></div>
+        </a>
+      ` }    // image-only: artwork + CTA
+    ];
+    function withPromos(tiles) {
+      PROMO_TILES.forEach(function (t) { tiles.splice(Math.min(t.slot - 1, tiles.length), 0, t.html); });
+      return tiles;
+    }
+
     /* ───────────────────────── Tiles ───────────────────────── */
     function renderGrid() {
-      document.getElementById('grid').innerHTML = PRODUCTS.map(function (p) {
+      document.getElementById('grid').innerHTML = withPromos(PRODUCTS.map(function (p) {
         if (state.concept === 'cards') return c4TileHTML(p);
         var badge = p.badge ? '<span class="ufs-tile__badge">' + p.badge + '</span>' : '';
         // Picker: points pill in the tile's corner, badge stacked under it
@@ -7025,7 +7227,7 @@
             '<div class="ufs-tile__cta" id="cta-' + p.id + '">' + ctaHTML(p) + '</div>' +
           '</div>' +
         '</article>';
-      }).join('');
+      })).join('');
     }
 
     function fmt(n) { return n.toLocaleString('de-DE'); }   // 4.320, as in the cart panel design

@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Promotion Tile — UFS Spec v2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=IBM+Plex+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens.css" />
+  <style>
+    /* ═══════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-family); font-size: var(--text-body-size); line-height: var(--text-body-lh); color: var(--color-brand-dark); background: var(--color-mushroom-100); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    code { font-family: var(--font-family-mono); font-size: 11.5px; background: var(--color-mushroom-300); padding: 1px 5px; border-radius: 3px; color: var(--color-brand-dark); }
+
+    /* ═══════════════════════════════════════
+       DOC HEADER (compact branded band)
+    ═══════════════════════════════════════ */
+    .doc-topbar { background: var(--color-squid-900); border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 80px; height: 36px; display: flex; align-items: center; }
+    .doc-topbar-back { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.45); text-decoration: none; letter-spacing: 0.2px; transition: color 0.15s; }
+    .doc-topbar-back:hover { color: var(--color-brand-primary); }
+    .doc-topbar-back svg { flex-shrink: 0; transition: transform 0.15s; }
+    .doc-topbar-back:hover svg { transform: translateX(-2px); }
+    .doc-topbar-sep { margin: 0 10px; color: rgba(255,255,255,0.15); }
+    .doc-topbar-current { font-size: 11.5px; color: rgba(255,255,255,0.6); }
+
+    .doc-header { background: var(--color-brand-dark); border-bottom: 3px solid var(--color-brand-primary); }
+    .doc-header-inner { display: flex; align-items: flex-start; gap: 28px; padding: 36px 64px 32px; }
+    .doc-header-logo { height: 30px; width: auto; flex-shrink: 0; margin-top: 6px; }
+    .doc-header-vdiv { width: 1px; background: rgba(255,255,255,0.12); align-self: stretch; flex-shrink: 0; margin: 2px 0; }
+    .doc-header-body { flex: 1; }
+    .doc-header-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--color-brand-primary); margin-bottom: 8px; }
+    .doc-header-title { font-size: clamp(26px, 2.8vw, 38px); font-weight: 900; letter-spacing: -1.5px; line-height: 1; color: var(--color-salt); margin-bottom: 10px; }
+    .doc-header-title span { color: var(--color-brand-primary); }
+    .doc-header-desc { font-size: 13px; line-height: 21px; color: rgba(255,255,255,0.5); max-width: 460px; }
+    .doc-header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; padding-top: 6px; }
+    .doc-header-meta-row { display: flex; align-items: center; gap: 8px; }
+    .doc-header-meta-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.65); letter-spacing: 0.5px; text-transform: uppercase; }
+    .doc-header-meta-val { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); }
+    .doc-header-meta-sep { color: rgba(255,255,255,0.2); }
+
+    /* ═══════════════════════════════════════
+       SIDEBAR (hidden by default, overlay drawer)
+    ═══════════════════════════════════════ */
+    .sidebar-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .sidebar-backdrop.is-open { opacity: 1; pointer-events: all; }
+
+    .sidebar { width: 260px; background: var(--color-brand-dark); position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; z-index: 201; transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.4,0,0.2,1); }
+    .sidebar.is-open { transform: translateX(0); box-shadow: 4px 0 32px rgba(0,0,0,0.4); }
+    .sidebar::-webkit-scrollbar { width: 3px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+    .sidebar-header { padding: 24px 20px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: space-between; }
+    .sidebar-logo { height: 28px; width: auto; }
+    .sidebar-close { width: 32px; height: 32px; border-radius: 6px; background: rgba(255,255,255,0.06); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.5); transition: background 0.15s; }
+    .sidebar-close:hover { background: rgba(255,255,255,0.12); }
+    .sidebar-nav { padding: 16px 0; flex: 1; }
+    .sidebar-group-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.3); padding: 10px 20px 4px; }
+    .sidebar-link { display: flex; align-items: center; gap: 8px; padding: 8px 20px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.55); transition: color 0.15s, background 0.15s, border-color 0.15s; border-left: 2px solid transparent; cursor: pointer; }
+    .sidebar-link:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.04); }
+    .sidebar-link.active { color: var(--color-brand-primary); border-left-color: var(--color-brand-primary); background: rgba(255,165,0,0.07); font-weight: 600; }
+    .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.4; flex-shrink: 0; }
+    .sidebar-footer { padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .sidebar-footer-text { font-size: 10px; color: rgba(255,255,255,0.25); line-height: 1.6; }
+    .sidebar-back { display: flex; align-items: center; gap: 7px; padding: 10px 20px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.35); text-decoration: none; transition: color 0.15s; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 4px; }
+    .sidebar-back:hover { color: var(--color-brand-primary); }
+
+    .sidebar-toggle { position: fixed; top: 14px; left: 14px; z-index: 199; width: 38px; height: 38px; border-radius: 8px; background: var(--color-brand-dark); border: 1px solid rgba(255,255,255,0.1); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .sidebar-toggle:hover { background: var(--color-squid-700); }
+
+    /* ═══════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════ */
+    .content { padding: 64px 80px 128px; max-width: 1600px; margin: 0 auto; }
+    .doc-section { margin: 0 0 88px; scroll-margin-top: 32px; }
+    .section-breadcrumb { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--color-accessible-orange); --color-accessible-orange: #B03D00; margin-bottom: 8px; max-width: 720px; }
+    .section-title { font-size: var(--text-h2-size); font-weight: var(--text-h2-w); line-height: var(--text-h2-lh); letter-spacing: var(--text-h2-ls); color: var(--color-brand-dark); margin-bottom: 10px; max-width: 720px; }
+    .section-desc { font-size: 15px; line-height: 25px; color: var(--color-mushroom-900); max-width: 640px; margin-bottom: 36px; }
+    .section-rule { height: 1px; background: var(--color-mushroom-300); margin: 56px 0 0; max-width: 1600px; }
+
+    /* ═══════════════════════════════════════
+       CARDS
+    ═══════════════════════════════════════ */
+    .ds-card { background: var(--color-salt); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 28px 32px 32px; margin-bottom: 16px; max-width: 1600px; }
+    .card-title { font-size: 16px; font-weight: 700; color: var(--color-brand-dark); margin-bottom: 4px; }
+    .card-desc { font-size: 13px; line-height: 20px; color: var(--color-mushroom-900); font-style: italic; margin-bottom: 24px; }
+    .card-subtitle { font-size: 10px; font-weight: 700; color: var(--color-mushroom-900); margin: 24px 0 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+    .pv-label { font-size: 11px; font-weight: 600; color: var(--color-mushroom-900); letter-spacing: 0.3px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .pv-label + .pv-label { margin-top: 20px; }
+
+    /* ═══════════════════════════════════════
+       CODE BLOCKS (tabbed HTML / CSS / JS)
+    ═══════════════════════════════════════ */
+    .code-block-wrap { border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 10px; }
+    .code-tabs { display: flex; background: var(--color-code-surface); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .code-tab { padding: 9px 18px; font-family: var(--font-family); font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.65); cursor: pointer; border-bottom: 2px solid transparent; user-select: none; transition: color 0.15s, border-color 0.15s; }
+    .code-tab.active { color: var(--color-brand-primary); border-bottom-color: var(--color-brand-primary); }
+    .code-panel { display: none; }
+    .code-panel.active { display: block; }
+    .code-header { display: flex; align-items: center; justify-content: space-between; background: var(--color-code-surface); padding: 9px 14px; }
+    .code-lang { font-family: var(--font-family-mono); font-size: 10px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; }
+    .copy-btn { font-family: var(--font-family); font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 10px; cursor: pointer; transition: background 0.15s; }
+    .copy-btn:hover { background: rgba(255,255,255,0.14); }
+    pre.code-body { background: var(--color-code-bg); padding: 18px 20px; overflow-x: auto; margin: 0; font-family: var(--font-family-mono); font-size: 12px; line-height: 1.85; color: var(--color-code-text); tab-size: 2; }
+    .t-tag { color: #7ee787; }
+    .t-at  { color: #79c0ff; }
+    .t-str { color: #a5d6ff; }
+    .t-cm  { color: #8b949e; font-style: italic; }
+    .t-kw  { color: #ff7b72; }
+    .t-pr  { color: #93c5fd; }
+    .t-vl  { color: #a3e635; }
+    .t-va  { color: #c084fc; }
+
+    /* ═══════════════════════════════════════
+       TOKEN LIST
+    ═══════════════════════════════════════ */
+    .token-list { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .token-row { display: grid; grid-template-columns: 220px 1fr auto; gap: 8px 14px; align-items: center; padding: 7px 10px; border-radius: var(--radius-xs); background: var(--color-mushroom-100); font-size: 12px; }
+    .token-prop { font-family: var(--font-family-mono); color: var(--color-mushroom-900); font-size: 11px; }
+    .token-var  { font-family: var(--font-family-mono); color: var(--color-accessible-orange); --color-accessible-orange: #B03D00; font-size: 11px; }
+    .token-note { color: var(--color-mushroom-900); font-size: 10.5px; text-align: right; }
+
+    /* ═══════════════════════════════════════
+       NOTICES
+    ═══════════════════════════════════════ */
+    .notice { display: flex; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 18px; font-size: 13px; line-height: 1.6; max-width: 860px; }
+    .notice--info { background: color-mix(in srgb, var(--color-info) 8%, transparent); border-left: 3px solid var(--color-info); }
+    .notice--warn { background: color-mix(in srgb, var(--color-gold) 10%, transparent); border-left: 3px solid var(--color-gold); }
+    .notice--tip  { background: color-mix(in srgb, var(--color-brand-primary) 8%, transparent); border-left: 3px solid var(--color-brand-primary); }
+    .notice-icon { font-size: 15px; flex-shrink: 0; line-height: 1.6; }
+
+    /* ═══════════════════════════════════════
+       PREVIEW WRAPPERS (spec-doc only — not production classes)
+    ═══════════════════════════════════════ */
+    .pv-dark { background: var(--color-squid-900); border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
+    .pv-mobile { max-width: 390px; margin: 0 auto; overflow: hidden; border: 1px solid var(--color-mushroom-300); border-radius: var(--radius-md); }
+    .pv-mobile.pv-dark { padding: 24px 16px; }
+
+    /* ═══════════════════════════════════════
+       BUTTON — mirrored 1:1 from full-page-preview-v0.2.html /
+       campaign-hero-spec.html. The Overview demo button depends on
+       it; not itself part of this spec.
+    ═══════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: var(--space-2); height: var(--space-12); padding: 0 var(--space-6);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-family); font-size: var(--text-btn-size); font-weight: var(--text-btn-w);
+      white-space: nowrap; line-height: 1;
+      cursor: pointer; border: 1px solid var(--color-brand-primary);
+      transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      text-decoration: none; position: relative; flex-shrink: 0;
+      user-select: none; vertical-align: middle;
+    }
+    .btn:focus-visible { outline: 2px solid var(--color-accessible-orange); outline-offset: 3px; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary { background: var(--color-accessible-orange); color: var(--color-salt); border-color: var(--color-accessible-orange); }
+    .btn-primary:hover:not(:disabled) { background: var(--color-orange-900); border-color: var(--color-orange-900); }
+    .btn-secondary { background: transparent; color: var(--color-accessible-orange); border-color: var(--color-accessible-orange); }
+    .btn-secondary:hover:not(:disabled) { background: var(--color-mushroom-100); }
+    .btn-on-dark .btn-secondary { background: transparent; color: var(--color-salt); border-color: var(--color-salt); }
+
+    /* ═══════════════════════════════════════
+       v2.0 DOC ADDITIONS (spec-doc only)
+    ═══════════════════════════════════════ */
+    .doc-topbar-version { margin-inline-start: 12px; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--color-brand-primary); background: rgba(255,90,0,0.15); border-radius: 3px; padding: 2px 6px; }
+    .doc-header-meta-val a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .doc-header-meta-val a:hover { color: var(--color-salt); }
+    .pv-light { background: var(--color-mushroom-100); border: 1px solid var(--color-mushroom-300); border-radius: var(--radius-md); }
+    .pv-pad { padding: 32px 24px; }
+    .pv-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    .pv-col { flex: 1 1 320px; min-width: 0; }
+    .spec-table-wrap { overflow-x: auto; margin-top: 10px; }
+    .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+    .spec-table th { text-align: start; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--color-mushroom-900); padding: 8px 10px; border-bottom: 1px solid var(--color-mushroom-300); white-space: nowrap; }
+    .spec-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-mushroom-100); vertical-align: top; color: var(--color-brand-dark); }
+    .spec-table td:first-child { font-weight: 600; }
+    .spec-table td[dir="rtl"] { font-family: 'IBM Plex Arabic', system-ui, sans-serif; font-size: 13px; }
+    kbd { font-family: var(--font-family-mono); font-size: 11px; background: var(--color-mushroom-300); border-radius: 3px; padding: 1px 5px; }
+
+    /* ═══════════════════════════════════════
+       DS PRIMITIVES used by the previews — mirrored from the v2 webshop catalog
+    ═══════════════════════════════════════ */
+    .ufs-tile__badge { position: absolute; top: var(--space-4); left: var(--space-4); z-index: 2; background: var(--color-aubergine); border: 1px solid var(--color-brand-primary); border-radius: var(--radius-full); height: var(--space-6); display: inline-flex; align-items: center; padding: 0 var(--space-3); color: var(--color-salt); font-size: var(--text-badge-size); font-weight: var(--text-badge-w); letter-spacing: var(--text-badge-ls); text-transform: uppercase; }
+
+    /* ═══════════════════════════════════════
+       PROMOTION TILE — mirrored 1:1 from v2/template-products-catalog-webshop.html
+    ═══════════════════════════════════════ */
+    /* ==========================================================================
+       PROMOTION TILE — .ufs-promotion-tile
+       Sits in a product catalog grid to highlight one product or promotion.
+       A standalone component, NOT a .ufs-tile modifier: the catalog grid's
+       ≤768px rules reflow every .ufs-tile into a 140px image list row, and
+       this tile must never take that shape.
+       Anatomy: full-bleed <picture> background (desktop + mobile sources) →
+       tags (reuses .ufs-tile__badge, so tags read identical to product tiles)
+       → h3 title + description → product shot → full-width primary CTA
+       pinned to the bottom.
+       The whole tile is the link (<a>); the CTA is a styled <span>, not a
+       nested button, so there is exactly one click target.
+       Variants: --light (Squid Ink text, no scrim; for bright backgrounds)
+                 --dark  (Salt text over a Squid Ink scrim; for dark images)
+       Desktop/tablet (≥769px): same column footprint as a product tile and
+       stretches to the grid row height; product shot sits below the text.
+       Mobile (≤768px): full-width inset card, fixed 328px height, product
+       shot to the right of the text.
+       ========================================================================== */
+    .ufs-promotion-tile {
+      position: relative; isolation: isolate;
+      display: flex; flex-direction: column;
+      min-width: 0; width: 100%;
+      padding: var(--space-4); /* = product tile inset, so tags and CTA line up with the neighbouring tiles */
+      border-radius: var(--radius-md);
+      background-color: var(--color-mushroom-100);
+      color: var(--color-brand-dark);
+      font-family: var(--font-family); /* re-reads the token, so [dir="rtl"] switches to IBM Plex Arabic */
+      text-decoration: none;
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ufs-promotion-tile:focus-visible { outline: 2px solid var(--color-brand-primary); outline-offset: 3px; }
+    @media (hover: hover) and (pointer: fine) {
+      .ufs-promotion-tile:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+      .ufs-promotion-tile:hover .ufs-promotion-tile__bg img { transform: scale(1.06); }
+      .ufs-promotion-tile:hover .ufs-promotion-tile__shot img { transform: translateY(-4px); }
+      .ufs-promotion-tile:hover .btn-primary { background: var(--color-orange-900); border-color: var(--color-orange-900); }
+    }
+
+    /* Background — same split as .ufs-tile__topic-media: a clipped frame
+       holding the zoomable layer, so the tile itself never needs
+       overflow:hidden (which would clip its own hover shadow).
+       <picture> + <source media> = art direction: the browser downloads only
+       the image for the current breakpoint. */
+    .ufs-promotion-tile__bg { position: absolute; inset: 0; z-index: -2; overflow: hidden; border-radius: inherit; display: block; }
+    .ufs-promotion-tile__bg img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; transition: transform 0.35s ease; }
+
+    .ufs-promotion-tile__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+    /* .ufs-tile__badge is absolutely positioned on product tiles — here the
+       tags sit in flow above the title. */
+    .ufs-promotion-tile .ufs-tile__badge { position: static; }
+
+    .ufs-promotion-tile__content { display: flex; flex-direction: column; gap: var(--space-3); }
+    /* Styled as DS Heading 5 (20px / 1.4 / 600, no letter-spacing; 18px
+       on mobile) — the element stays an <h3> for document outline, same
+       pattern as .ufs-tile__title (h3 element, h6 styling). */
+    .ufs-promotion-tile__title {
+      margin: 0; color: inherit;
+      font-size: var(--text-h5-size); font-weight: var(--text-h5-w);
+      line-height: var(--text-h5-lh); letter-spacing: normal;
+    }
+    .ufs-promotion-tile__desc { font-size: var(--text-body-sm-size); line-height: var(--text-body-sm-lh); font-weight: 600; color: inherit; }
+    .ufs-promotion-tile__desc p, .ufs-promotion-tile__desc ul { margin: 0; }
+    .ufs-promotion-tile__desc ul { padding: 0; list-style: none; }
+    .ufs-promotion-tile__desc li::before { content: '•'; margin-inline-end: var(--space-1); }
+
+    /* Product shot — the promotion tile must never set the row height: the
+       neighbouring product tiles do. The shot area takes NO intrinsic height
+       (flex-basis 0 + absolutely positioned img), so the tile is only as tall
+       as tags + text + CTA, then stretches to the row (grid align: stretch)
+       and the packshot scales down, proportions kept, into whatever space is
+       left. Capped at 240px so it never upscales in a tall row; 120px
+       min-height keeps a usable shot if the tile ever sits in a row alone.
+       Transparent PNG/WebP cut-out, contained (never cropped). */
+    .ufs-promotion-tile__shot {
+      position: relative;
+      flex: 1 1 0; min-height: 120px;
+    }
+    .ufs-promotion-tile__shot img {
+      position: absolute; inset: var(--space-4) var(--space-2); margin: auto;
+      width: auto; height: auto;
+      max-width: calc(100% - var(--space-4));
+      max-height: min(240px, calc(100% - var(--space-8)));
+      filter: drop-shadow(0 12px 16px rgba(0,0,0,0.25));
+      transition: transform 0.35s ease;
+    }
+
+    .ufs-promotion-tile__cta { margin-top: auto; }
+    .ufs-promotion-tile__cta .btn { width: 100%; pointer-events: none; }
+
+    /* --light: Squid Ink text straight on the image, no scrim. */
+    .ufs-promotion-tile--light { color: var(--color-brand-dark); }
+    /* --dark: Salt text; a Squid Ink scrim guarantees contrast whatever
+       image the CMS supplies (heaviest behind the text block). */
+    .ufs-promotion-tile--dark { color: var(--color-salt); background-color: var(--color-brand-dark); }
+    .ufs-promotion-tile--dark::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--color-brand-dark) 65%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 15%, transparent) 55%, color-mix(in srgb, var(--color-brand-dark) 40%, transparent) 100%);
+    }
+
+    /* --image-only: no tags/text/packshot — the artwork itself carries the
+       message (its <img> keeps real alt text, so the picture is NOT
+       aria-hidden here). Only the CTA sits on top, pinned to the bottom.
+       Desktop height still comes from the row; min-height covers a row
+       with no product tiles beside it. */
+    .ufs-promotion-tile--image-only { min-height: 480px; background-color: var(--color-mushroom-100); }
+
+    /* --headline: tag + title + CTA only, over artwork designed to carry
+       text (plain area where the copy sits) — so no scrim, no description,
+       no packshot. Pair with --dark / --light for the text colour. */
+    .ufs-promotion-tile--headline::before { display: none; }
+
+    @media (max-width: 768px) {
+      /* Full-width inset card inside the zero-gap list grid; fixed 328px.
+         Text left, product shot right (top-aligned), CTA full width below. */
+      .ufs-promotion-tile {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 38%;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "tags shot" "content shot" "cta cta";
+        column-gap: var(--space-4);
+        width: auto; min-height: 0; height: 328px;
+        margin: var(--space-4);
+        padding: var(--space-5);
+      }
+      .ufs-promotion-tile__tags { grid-area: tags; margin-bottom: var(--space-3); }
+      /* Fixed 328px height: long copy fades out instead of pushing the CTA. */
+      .ufs-promotion-tile__content { grid-area: content; gap: var(--space-2); min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent); }
+      .ufs-promotion-tile__title { font-size: var(--text-h5-mob-size); }
+      /* Back to in-flow sizing: on mobile the shot has its own grid column
+         and the tile height is fixed at 328px, so nothing to fit against. */
+      .ufs-promotion-tile__shot { grid-area: shot; display: flex; align-items: flex-start; justify-content: center; min-height: 0; padding: var(--space-2) 0 var(--space-3); }
+      .ufs-promotion-tile__shot img { position: static; margin: 0; max-width: 100%; max-height: 170px; }
+      .ufs-promotion-tile__cta { grid-area: cta; margin-top: var(--space-3); }
+      /* No packshot (any content variant, incl. headline): the text takes the
+         full width instead of leaving the 38% shot column empty. */
+      .ufs-promotion-tile:not(.ufs-promotion-tile--image-only):not(:has(.ufs-promotion-tile__shot)) { grid-template-columns: 1fr; grid-template-areas: "tags" "content" "cta"; }
+      /* Image-only: single column, CTA alone at the bottom. */
+      .ufs-promotion-tile--image-only { grid-template-columns: 1fr; grid-template-rows: 1fr auto; grid-template-areas: "." "cta"; min-height: 0; }
+      .ufs-promotion-tile--dark::before {
+        background: linear-gradient(to right, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);
+      }
+      [dir="rtl"] .ufs-promotion-tile--dark::before {
+        background: linear-gradient(to left, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ufs-promotion-tile, .ufs-promotion-tile__bg img, .ufs-promotion-tile__shot img { transition: none; }
+      .ufs-promotion-tile:hover, .ufs-promotion-tile:hover .ufs-promotion-tile__bg img, .ufs-promotion-tile:hover .ufs-promotion-tile__shot img { transform: none; }
+    }
+
+    /* ═══════════════════════════════════════
+       PREVIEWS (spec-doc only — not production classes)
+       .pv-cell = one desktop grid cell (296 × 600); .pv-mob = a 390px list
+       with the ≤768px rules restated so mobile renders at any doc width.
+    ═══════════════════════════════════════ */
+    .ds-card .card-desc { font-size: 13px; color: var(--color-mushroom-900); margin: -4px 0 14px; max-width: 860px; }
+    .pv-tiles { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; background: var(--color-mushroom-100); border-radius: var(--radius-md); padding: 24px; }
+    .pv-fig { display: flex; flex-direction: column; gap: 10px; width: 296px; margin: 0; }
+    .pv-fig figcaption { font-size: 12px; line-height: 1.45; color: var(--color-mushroom-900); }
+    .pv-fig figcaption b { color: var(--color-brand-dark); font-weight: 700; }
+    .pv-cell { display: flex; height: 600px; }
+    .pv-fig--m { width: 390px; }
+    .pv-mob { width: 390px; background: var(--color-salt); border: 1px solid var(--color-mushroom-300); border-radius: var(--radius-md); overflow: hidden; }
+    .pv-mob .ufs-promotion-tile {display: grid; grid-template-columns: minmax(0, 1fr) 38%; grid-template-rows: auto 1fr auto; grid-template-areas: "tags shot" "content shot" "cta cta"; column-gap: var(--space-4); width: auto; min-height: 0; height: 328px; margin: var(--space-4); padding: var(--space-5);}
+    .pv-mob .ufs-promotion-tile__tags {grid-area: tags; margin-bottom: var(--space-3);}
+    .pv-mob .ufs-promotion-tile__content {grid-area: content; gap: var(--space-2); min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent);}
+    .pv-mob .ufs-promotion-tile__title {font-size: var(--text-h5-mob-size);}
+    .pv-mob .ufs-promotion-tile__shot {grid-area: shot; display: flex; align-items: flex-start; justify-content: center; min-height: 0; padding: var(--space-2) 0 var(--space-3);}
+    .pv-mob .ufs-promotion-tile__shot img {position: static; margin: 0; max-width: 100%; max-height: 170px;}
+    .pv-mob .ufs-promotion-tile__cta {grid-area: cta; margin-top: var(--space-3);}
+    .pv-mob .ufs-promotion-tile:not(.ufs-promotion-tile--image-only):not(:has(.ufs-promotion-tile__shot)) {grid-template-columns: 1fr; grid-template-areas: "tags" "content" "cta";}
+    .pv-mob .ufs-promotion-tile--image-only {grid-template-columns: 1fr; grid-template-rows: 1fr auto; grid-template-areas: "." "cta"; min-height: 0;}
+    .pv-mob .ufs-promotion-tile--dark::before {background: linear-gradient(to right, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);}
+    .pv-mob [dir="rtl"] .ufs-promotion-tile--dark::before {background: linear-gradient(to left, color-mix(in srgb, var(--color-brand-dark) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-dark) 20%, transparent) 70%);}
+    @media (max-width: 768px) {
+      .pv-tiles { padding: 16px; }
+      .pv-fig--m, .pv-mob { width: 100%; }
+    }
+
+    /* ═══════════════════════════════════════
+       DOC CHROME ≤768px (spec-doc only): 16px gutters, stacked header,
+       previews never wider than the screen (they scroll inside their card)
+    ═══════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .doc-topbar { padding: 0 16px 0 64px; height: 66px; overflow: hidden; white-space: nowrap; }
+      .doc-topbar-current { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .doc-topbar-version { display: none; }
+      .doc-header-inner { flex-direction: column; gap: 16px; padding: 28px 16px 24px; }
+      .doc-header-vdiv { display: none; }
+      .doc-header-meta { align-items: flex-start; padding-top: 0; }
+      .content { padding: 32px 16px 96px; }
+      .ds-card { padding: 20px 16px 24px; }
+      .ds-card > * { max-width: 100%; }
+      .ds-card > [class*="pv-"]:not(.pv-label) { overflow-x: auto; position: relative; }
+      .pv-pad { padding: 24px 16px; }
+      .pv-cartbar { margin: -24px -16px 24px; }
+      .pv-grid, .pv-states { grid-template-columns: minmax(0, 296px); }
+      .pv-grid-m { grid-template-columns: minmax(0, 1fr); }
+      .pv-anchor { width: auto; max-width: 296px; }
+      .pv-row, .pv-drawer { flex-wrap: wrap; }
+      .pv-drawer { padding: 24px 12px; }
+      .pv-col { flex-basis: 100%; }
+      .token-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .token-var { overflow-wrap: anywhere; }
+      .token-note { text-align: start; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar backdrop -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <img src="../images/ufs-logo.png" alt="UFS" class="sidebar-logo" />
+      <button class="sidebar-close" onclick="closeSidebar()" aria-label="Close menu">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>
+      </button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="index.html" class="sidebar-back">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="10 4 6 8 10 12"/></svg>
+        Design System v2.0
+      </a>
+      <div class="sidebar-group-label">Overview</div>
+      <a href="#overview" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Full Component Preview</a>
+      <div class="sidebar-group-label" style="margin-top:8px">Structure</div>
+      <a href="#anatomy" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Anatomy</a>
+      <a href="#content" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Content Variations</a>
+      <a href="#themes" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Light &amp; Dark</a>
+      <a href="#images" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Images</a>
+      <div class="sidebar-group-label" style="margin-top:8px">Behavior</div>
+      <a href="#behavior" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Placement &amp; Interaction</a>
+      <a href="#animation" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Animation</a>
+      <div class="sidebar-group-label" style="margin-top:8px">Responsive</div>
+      <a href="#mobile" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> Mobile Examples</a>
+      <div class="sidebar-group-label" style="margin-top:8px">Internationalisation</div>
+      <a href="#rtl" class="sidebar-link" onclick="closeSidebar()"><span class="nav-dot"></span> i18n &amp; RTL</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-text">New in v2.0.<br/>Related: <a href="../tiles-spec.html" style="text-decoration:underline">Tiles</a> (product tile).</div>
+    </div>
+  </aside>
+
+  <button class="sidebar-toggle" onclick="openSidebar()" aria-label="Open menu">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+  </button>
+
+  <!-- Doc topbar -->
+  <nav class="doc-topbar" aria-label="Breadcrumb">
+    <a href="index.html" class="doc-topbar-back">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="10 4 6 8 10 12"/></svg>
+      Design System v2.0
+    </a>
+    <span class="doc-topbar-sep">/</span>
+    <span class="doc-topbar-current">Promotion Tile</span>
+    <span class="doc-topbar-version">New in v2.0</span>
+  </nav>
+
+  <!-- Doc header -->
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <img src="../images/ufs-logo.png" alt="UFS" class="doc-header-logo" />
+      <div class="doc-header-vdiv"></div>
+      <div class="doc-header-body">
+        <div class="doc-header-eyebrow">Handover Spec · v2.0</div>
+        <h1 class="doc-header-title"><span>Promotion Tile</span></h1>
+        <p class="doc-header-desc">A merchandising tile for product catalog grids: full-bleed background (desktop + mobile), optional tags, title, description and packshot, and one CTA. The whole tile is a link.</p>
+      </div>
+      <div class="doc-header-meta">
+        <div class="doc-header-meta-row"><span class="doc-header-meta-label">Source</span></div>
+        <div class="doc-header-meta-row"><span class="doc-header-meta-val"><a href="template-products-catalog-webshop.html">handover/v2/<br/>template-products-catalog-webshop.html</a></span></div>
+        <div class="doc-header-meta-row"><span class="doc-header-meta-label">Format</span><span class="doc-header-meta-sep">·</span><span class="doc-header-meta-val">HTML + CSS + JS</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content" id="main">
+
+    <!-- ═══════════════════════════════════════ FULL COMPONENT PREVIEW ═══════════════════════════════════════ -->
+    <section class="doc-section" id="overview">
+      <div class="section-breadcrumb">Overview</div>
+      <h2 class="section-title">Full Component Preview</h2>
+      <p class="section-desc">A merchandising tile that sits in a product catalog grid, in place of a product tile, to highlight one product or promotion. A background image covers the whole tile; on top of it sit optional tags, an H3 title and description, an optional packshot, and one primary CTA pinned to the bottom. The whole tile is one link. It takes exactly one grid cell and matches the height of the product tiles in its row; on mobile it becomes a full-width 328px card.</p>
+      <div class="notice notice--tip"><span class="notice-icon">💡</span><div>Live: hover the tiles (fine pointer). These three are the examples running in the v2 webshop catalog at slots 3, 6 and 10 — the template keeps each market's copy (SL / DE / NL); this spec shows them in English.</div></div><div class="ds-card"><div class="card-title">Live — full content · headline · image only</div><div class="card-desc">Shown in 296 × 600 cells: one column of the 4-column catalog grid at 1440px, next to product tiles of that height.</div><div class="pv-tiles"><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#" onclick="return false">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ideal for:</p><ul><li>eggs Benedict</li><li>fish</li><li>asparagus</li><li>vegetables</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Full content</b><br>Light theme</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#" onclick="return false">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 loyalty points free</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">We reward your first order!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See offer details</span></div>
+</a></div><figcaption><b>Partial: tag + title + CTA</b><br>Dark theme, <code>--headline</code></figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#" onclick="return false">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Order now!</span></div>
+</a></div><figcaption><b>No content: image + CTA</b><br><code>--image-only</code></figcaption></figure></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ ANATOMY ═══════════════════════════════════════ -->
+    <section class="doc-section" id="anatomy">
+      <div class="section-breadcrumb">Structure</div>
+      <h2 class="section-title">Anatomy</h2>
+      <p class="section-desc">One link with up to five layers. Only the background, the CTA and the link are always present; every other part is optional, and the tile reflows around what is there.</p>
+      <div class="ds-card"><div class="card-title">Parts</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Part</th><th>Element</th><th>Required</th><th>Spec</th></tr></thead><tbody><tr><td>Tile</td><td><code>a.ufs-promotion-tile</code></td><td>Required</td><td>The link. Flex column, 16px padding (= product tile inset), --radius-md, hover lift. Modifiers: <code>--light</code> / <code>--dark</code> (text colour), <code>--headline</code>, <code>--image-only</code>.</td></tr><tr><td>Background</td><td><code>picture.__bg</code></td><td>Required</td><td>Absolutely positioned, covers the tile (<code>object-fit: cover</code>). <code>&lt;source media="(max-width: 768px)"&gt;</code> only when a mobile image is uploaded; otherwise the one image serves both, centred. Decorative (<code>aria-hidden</code>, empty alt) unless the tile is image-only.</td></tr><tr><td>Scrim</td><td><code>--dark::before</code></td><td>Dark only</td><td>Squid Ink gradient: 65% → 15% → 40% top to bottom (desktop); 70% → 20% from the inline-start edge (mobile). Not drawn for <code>--light</code> or <code>--headline</code>.</td></tr><tr><td>Tags</td><td><code>.__tags</code> › <code>.ufs-tile__badge</code></td><td>Optional, 0–2</td><td>The product tile badge, in flow (not absolute). 8px gap, wraps. 16px below.</td></tr><tr><td>Content</td><td><code>.__content</code></td><td>Optional</td><td>Title + description, 12px gap (8px mobile).</td></tr><tr><td>Title</td><td><code>h3.__title</code></td><td>Required with content</td><td>Heading 5: --text-h5-size 20px / --text-h5-lh 1.4 / --text-h5-w 600, no letter-spacing; --text-h5-mob-size 18px on mobile. Kept an <code>&lt;h3&gt;</code> for the outline (same pattern as the product tile title).</td></tr><tr><td>Description</td><td><code>.__desc</code></td><td>Optional</td><td>--text-body-sm-size 14px / --text-body-sm-lh 1.5, 600. A <code>&lt;p&gt;</code> and/or a <code>&lt;ul&gt;</code> (• bullets, <code>margin-inline-end</code>).</td></tr><tr><td>Packshot</td><td><code>.__shot img</code></td><td>Optional</td><td>Transparent cut-out, contained, never cropped, drop-shadow. Desktop: below the text, fills the space left, max 240px tall, min 120px area. Mobile: right column (38%), max 170px.</td></tr><tr><td>CTA</td><td><code>.__cta › span.btn.btn-primary</code></td><td>Required</td><td>Full width, pinned to the bottom (<code>margin-top: auto</code>). A <code>&lt;span&gt;</code> styled as the DS primary button — not a nested button or link.</td></tr></tbody></table></div></div><div class="ds-card"><div class="card-title">Code</div><div class="code-block-wrap"><div class="code-tabs"><div class="code-tab active" onclick="switchTab(this,'cb1-0')">HTML</div><div class="code-tab" onclick="switchTab(this,'cb1-1')">CSS</div><div class="code-tab" onclick="switchTab(this,'cb1-2')">JS</div></div><div class="code-panel active" data-tab="cb1-0"><div class="code-header"><span class="code-lang">HTML</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre class="code-body" tabindex="0"><span class="t-cm">&lt;!-- Full content. Drop any optional part (tags, __content children, __shot) and the layout closes the gap. --&gt;</span>
+<span class="t-tag">&lt;a</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile ufs-promotion-tile--light"</span> <span class="t-at">href</span>=<span class="t-str">"#"</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;picture</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__bg"</span> <span class="t-at">aria-hidden</span>=<span class="t-str">"true"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;source</span> <span class="t-at">media</span>=<span class="t-str">"(max-width: 768px)"</span> <span class="t-at">srcset</span>=<span class="t-str">"../images/promotion-tile/bg-light-mobile.jpg"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;img</span> <span class="t-at">src</span>=<span class="t-str">"../images/promotion-tile/bg-light-desktop.jpg"</span> <span class="t-at">alt</span>=<span class="t-str">""</span> <span class="t-at">loading</span>=<span class="t-str">"lazy"</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/picture</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__tags"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;span</span> <span class="t-at">class</span>=<span class="t-str">"ufs-tile__badge"</span><span class="t-tag">&gt;</span>New<span class="t-tag">&lt;/span</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__content"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;h3</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__title"</span><span class="t-tag">&gt;</span>Knorr Professional Hollandaise Sauce&amp;nbsp;1&amp;nbsp;L<span class="t-tag">&lt;/h3</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__desc"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;p</span><span class="t-tag">&gt;</span>Ideal for:<span class="t-tag">&lt;/p</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;ul</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;li</span><span class="t-tag">&gt;</span>eggs Benedict<span class="t-tag">&lt;/li</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;li</span><span class="t-tag">&gt;</span>fish<span class="t-tag">&lt;/li</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;li</span><span class="t-tag">&gt;</span>asparagus<span class="t-tag">&lt;/li</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;li</span><span class="t-tag">&gt;</span>vegetables<span class="t-tag">&lt;/li</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/ul</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__shot"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;img</span> <span class="t-at">src</span>=<span class="t-str">"../images/promotion-tile/hollandaise-sauce-1l.png"</span> <span class="t-at">alt</span>=<span class="t-str">"Knorr Professional Hollandaise Sauce 1 L"</span> <span class="t-at">loading</span>=<span class="t-str">"lazy"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__cta"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;span</span> <span class="t-at">class</span>=<span class="t-str">"btn btn-primary"</span><span class="t-tag">&gt;</span>View product<span class="t-tag">&lt;/span</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/a</span><span class="t-tag">&gt;</span>
+
+<span class="t-cm">&lt;!-- No content: image-only. The artwork carries the message, so the picture keeps real alt text. --&gt;</span>
+<span class="t-tag">&lt;a</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile ufs-promotion-tile--image-only"</span> <span class="t-at">href</span>=<span class="t-str">"#"</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;picture</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__bg"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;img</span> <span class="t-at">src</span>=<span class="t-str">"../images/promotion-tile/webshop-promotile-2.avif"</span> <span class="t-at">alt</span>=<span class="t-str">"Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L"</span> <span class="t-at">loading</span>=<span class="t-str">"lazy"</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/picture</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-at">class</span>=<span class="t-str">"ufs-promotion-tile__cta"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;span</span> <span class="t-at">class</span>=<span class="t-str">"btn btn-primary"</span><span class="t-tag">&gt;</span>Order now!<span class="t-tag">&lt;/span</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/a</span><span class="t-tag">&gt;</span></pre></div><div class="code-panel" data-tab="cb1-1"><div class="code-header"><span class="code-lang">CSS</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre class="code-body" tabindex="0"><span class="t-cm">/* Plus the DS .btn / .btn-primary and the product tile badge: */</span>
+<span class="t-tag">.ufs-tile__badge </span>{ <span class="t-pr">position</span>: absolute; <span class="t-pr">top</span>: <span class="t-va">var(--space-4)</span>; <span class="t-pr">left</span>: <span class="t-va">var(--space-4)</span>; <span class="t-pr">z-index</span>: 2; <span class="t-pr">background</span>: <span class="t-va">var(--color-aubergine)</span>; <span class="t-pr">border</span>: 1px solid <span class="t-va">var(--color-brand-primary)</span>; <span class="t-pr">border-radius</span>: <span class="t-va">var(--radius-full)</span>; <span class="t-pr">height</span>: <span class="t-va">var(--space-6)</span>; <span class="t-pr">display</span>: inline-flex; <span class="t-pr">align-items</span>: center; <span class="t-pr">padding</span>: 0 <span class="t-va">var(--space-3)</span>; <span class="t-pr">color</span>: <span class="t-va">var(--color-salt)</span>; <span class="t-pr">font-size</span>: <span class="t-va">var(--text-badge-size)</span>; <span class="t-pr">font-weight</span>: <span class="t-va">var(--text-badge-w)</span>; <span class="t-pr">letter-spacing</span>: <span class="t-va">var(--text-badge-ls)</span>; <span class="t-pr">text-transform</span>: uppercase; }
+
+<span class="t-cm">/* ==========================================================================</span>
+   PROMOTION TILE — .ufs-promotion-tile
+   Sits in a product catalog grid to highlight one product or promotion.
+   A standalone component, NOT a .ufs-tile <span class="t-pr">modifier</span>: the catalog grid's
+   ≤768px rules reflow every .ufs-tile into a 140px image list row, and
+   this tile must never take that shape.
+   A<span class="t-pr">natomy</span>: full-bleed &lt;picture&gt; background (desktop + mobile sources) →
+   tags (reuses .ufs-tile__badge, so tags read identical to product tiles)
+   → h3 title + description → product shot → full-width primary CTA
+   pinned to the bottom.
+   The whole tile is the link (&lt;a&gt;); the CTA is a styled &lt;span&gt;, not a
+   nested button, so there is exactly one click target.
+   V<span class="t-pr">ariants</span>: --light (Squid Ink text, no scrim; for bright backgrounds)
+             --dark  (Salt text over a Squid Ink scrim; for dark images)
+   Desktop/tablet (≥769px): same column footprint as a product tile and
+   stretches to the grid row height; product shot sits below the text.
+   Mobile (≤768px): full-width inset card, fixed 328px height, product
+   shot to the right of the text.
+<span class="t-cm">   ========================================================================== */</span>
+<span class="t-tag">.ufs-promotion-tile </span>{
+  <span class="t-pr">position</span>: relative; <span class="t-pr">isolation</span>: isolate;
+  <span class="t-pr">display</span>: flex; <span class="t-pr">flex-direction</span>: column;
+  <span class="t-pr">min-width</span>: 0; <span class="t-pr">width</span>: 100%;
+<span class="t-cm">  padding: var(--space-4); /* = product tile inset, so tags and CTA line up with the neighbouring tiles */</span>
+  <span class="t-pr">border-radius</span>: <span class="t-va">var(--radius-md)</span>;
+  <span class="t-pr">background-color</span>: <span class="t-va">var(--color-mushroom-100)</span>;
+  <span class="t-pr">color</span>: <span class="t-va">var(--color-brand-dark)</span>;
+<span class="t-cm">  font-family: var(--font-family); /* re-reads the token, so [dir="rtl"] switches to IBM Plex Arabic */</span>
+  <span class="t-pr">text-decoration</span>: none;
+  <span class="t-pr">cursor</span>: pointer;
+  <span class="t-pr">transition</span>: box-shadow 0.2s, transform 0.2s;
+  <span class="t-pr">-webkit-tap-highlight-color</span>: transparent;
+}
+<span class="t-tag">.ufs-promotion-tile:focus-visible </span>{ <span class="t-pr">outline</span>: 2px solid <span class="t-va">var(--color-brand-primary)</span>; <span class="t-pr">outline-offset</span>: 3px; }
+<span class="t-kw">@media (hover: hover) and (pointer: fine) </span>{
+<span class="t-tag">  .ufs-promotion-tile:hover </span>{ <span class="t-pr">box-shadow</span>: <span class="t-va">var(--shadow-md)</span>; <span class="t-pr">transform</span>: translateY(-2px); }
+<span class="t-tag">  .ufs-promotion-tile:hover .ufs-promotion-tile__bg img </span>{ <span class="t-pr">transform</span>: scale(1.06); }
+<span class="t-tag">  .ufs-promotion-tile:hover .ufs-promotion-tile__shot img </span>{ <span class="t-pr">transform</span>: translateY(-4px); }
+<span class="t-tag">  .ufs-promotion-tile:hover .btn-primary </span>{ <span class="t-pr">background</span>: <span class="t-va">var(--color-orange-900)</span>; <span class="t-pr">border-color</span>: <span class="t-va">var(--color-orange-900)</span>; }
+}
+
+<span class="t-cm">/* Background — same split as .ufs-tile__topic-media: a clipped frame</span>
+   holding the zoomable layer, so the tile itself never needs
+   <span class="t-pr">overflow</span>:hidden (which would clip its own hover shadow).
+   &lt;picture&gt; + &lt;source media&gt; = art <span class="t-pr">direction</span>: the browser downloads only
+<span class="t-cm">   the image for the current breakpoint. */</span>
+<span class="t-tag">.ufs-promotion-tile__bg </span>{ <span class="t-pr">position</span>: absolute; <span class="t-pr">inset</span>: 0; <span class="t-pr">z-index</span>: -2; <span class="t-pr">overflow</span>: hidden; <span class="t-pr">border-radius</span>: inherit; <span class="t-pr">display</span>: block; }
+<span class="t-tag">.ufs-promotion-tile__bg img </span>{ <span class="t-pr">width</span>: 100%; <span class="t-pr">height</span>: 100%; <span class="t-pr">object-fit</span>: cover; <span class="t-pr">object-position</span>: center; <span class="t-pr">display</span>: block; <span class="t-pr">transition</span>: transform 0.35s ease; }
+
+<span class="t-tag">.ufs-promotion-tile__tags </span>{ <span class="t-pr">display</span>: flex; <span class="t-pr">flex-wrap</span>: wrap; <span class="t-pr">gap</span>: <span class="t-va">var(--space-2)</span>; <span class="t-pr">margin-bottom</span>: <span class="t-va">var(--space-4)</span>; }
+<span class="t-cm">/* .ufs-tile__badge is absolutely positioned on product tiles — here the</span>
+<span class="t-cm">   tags sit in flow above the title. */</span>
+<span class="t-tag">.ufs-promotion-tile .ufs-tile__badge </span>{ <span class="t-pr">position</span>: static; }
+
+<span class="t-tag">.ufs-promotion-tile__content </span>{ <span class="t-pr">display</span>: flex; <span class="t-pr">flex-direction</span>: column; <span class="t-pr">gap</span>: <span class="t-va">var(--space-3)</span>; }
+<span class="t-cm">/* Styled as DS Heading 5 (20px / 1.4 / 600, no letter-spacing; 18px</span>
+   on mobile) — the element stays an &lt;h3&gt; for document outline, same
+<span class="t-cm">   pattern as .ufs-tile__title (h3 element, h6 styling). */</span>
+<span class="t-tag">.ufs-promotion-tile__title </span>{
+  <span class="t-pr">margin</span>: 0; <span class="t-pr">color</span>: inherit;
+  <span class="t-pr">font-size</span>: <span class="t-va">var(--text-h5-size)</span>; <span class="t-pr">font-weight</span>: <span class="t-va">var(--text-h5-w)</span>;
+  <span class="t-pr">line-height</span>: <span class="t-va">var(--text-h5-lh)</span>; <span class="t-pr">letter-spacing</span>: normal;
+}
+<span class="t-tag">.ufs-promotion-tile__desc </span>{ <span class="t-pr">font-size</span>: <span class="t-va">var(--text-body-sm-size)</span>; <span class="t-pr">line-height</span>: <span class="t-va">var(--text-body-sm-lh)</span>; <span class="t-pr">font-weight</span>: 600; <span class="t-pr">color</span>: inherit; }
+<span class="t-tag">.ufs-promotion-tile__desc p, .ufs-promotion-tile__desc ul </span>{ <span class="t-pr">margin</span>: 0; }
+<span class="t-tag">.ufs-promotion-tile__desc ul </span>{ <span class="t-pr">padding</span>: 0; <span class="t-pr">list-style</span>: none; }
+<span class="t-tag">.ufs-promotion-tile__desc li::before </span>{ <span class="t-pr">content</span>: '•'; <span class="t-pr">margin-inline-end</span>: <span class="t-va">var(--space-1)</span>; }
+
+<span class="t-cm">/* Product shot — the promotion tile must never set the row height: the</span>
+   neighbouring product tiles do. The shot area takes NO intrinsic height
+   (flex-basis 0 + absolutely positioned img), so the tile is only as tall
+   as tags + text + CTA, then stretches to the row (grid <span class="t-pr">align</span>: stretch)
+   and the packshot scales down, proportions kept, into whatever space is
+   left. Capped at 240px so it never upscales in a tall row; 120px
+   min-height keeps a usable shot if the tile ever sits in a row alone.
+<span class="t-cm">   Transparent PNG/WebP cut-out, contained (never cropped). */</span>
+<span class="t-tag">.ufs-promotion-tile__shot </span>{
+  <span class="t-pr">position</span>: relative;
+  <span class="t-pr">flex</span>: 1 1 0; <span class="t-pr">min-height</span>: 120px;
+}
+<span class="t-tag">.ufs-promotion-tile__shot img </span>{
+  <span class="t-pr">position</span>: absolute; <span class="t-pr">inset</span>: <span class="t-va">var(--space-4)</span> <span class="t-va">var(--space-2)</span>; <span class="t-pr">margin</span>: auto;
+  <span class="t-pr">width</span>: auto; <span class="t-pr">height</span>: auto;
+  <span class="t-pr">max-width</span>: calc(100% - <span class="t-va">var(--space-4)</span>);
+  <span class="t-pr">max-height</span>: min(240px, calc(100% - <span class="t-va">var(--space-8)</span>));
+  <span class="t-pr">filter</span>: drop-shadow(0 12px 16px rgba(0,0,0,0.25));
+  <span class="t-pr">transition</span>: transform 0.35s ease;
+}
+
+<span class="t-tag">.ufs-promotion-tile__cta </span>{ <span class="t-pr">margin-top</span>: auto; }
+<span class="t-tag">.ufs-promotion-tile__cta .btn </span>{ <span class="t-pr">width</span>: 100%; <span class="t-pr">pointer-events</span>: none; }
+
+<span class="t-cm">/* --light: Squid Ink text straight on the image, no scrim. */</span>
+<span class="t-tag">.ufs-promotion-tile--light </span>{ <span class="t-pr">color</span>: <span class="t-va">var(--color-brand-dark)</span>; }
+<span class="t-cm">/* --dark: Salt text; a Squid Ink scrim guarantees contrast whatever</span>
+<span class="t-cm">   image the CMS supplies (heaviest behind the text block). */</span>
+<span class="t-tag">.ufs-promotion-tile--dark </span>{ <span class="t-pr">color</span>: <span class="t-va">var(--color-salt)</span>; <span class="t-pr">background-color</span>: <span class="t-va">var(--color-brand-dark)</span>; }
+<span class="t-tag">.ufs-promotion-tile--dark::before </span>{
+  <span class="t-pr">content</span>: ''; <span class="t-pr">position</span>: absolute; <span class="t-pr">inset</span>: 0; <span class="t-pr">z-index</span>: -1; <span class="t-pr">border-radius</span>: inherit; <span class="t-pr">pointer-events</span>: none;
+  <span class="t-pr">background</span>: linear-gradient(to bottom, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 65%, transparent) 0%, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 15%, transparent) 55%, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 40%, transparent) 100%);
+}
+
+<span class="t-cm">/* --image-only: no tags/text/packshot — the artwork itself carries the</span>
+   message (its &lt;img&gt; keeps real alt text, so the picture is NOT
+   aria-hidden here). Only the CTA sits on top, pinned to the bottom.
+   Desktop height still comes from the row; min-height covers a row
+<span class="t-cm">   with no product tiles beside it. */</span>
+<span class="t-tag">.ufs-promotion-tile--image-only </span>{ <span class="t-pr">min-height</span>: 480px; <span class="t-pr">background-color</span>: <span class="t-va">var(--color-mushroom-100)</span>; }
+
+<span class="t-cm">/* --headline: tag + title + CTA only, over artwork designed to carry</span>
+   text (plain area where the copy sits) — so no scrim, no description,
+<span class="t-cm">   no packshot. Pair with --dark / --light for the text colour. */</span>
+<span class="t-tag">.ufs-promotion-tile--headline::before </span>{ <span class="t-pr">display</span>: none; }
+
+<span class="t-kw">@media (max-width: 768px) </span>{
+<span class="t-cm">  /* Full-width inset card inside the zero-gap list grid; fixed 328px.</span>
+<span class="t-cm">     Text left, product shot right (top-aligned), CTA full width below. */</span>
+<span class="t-tag">  .ufs-promotion-tile </span>{
+    <span class="t-pr">display</span>: grid;
+    <span class="t-pr">grid-template-columns</span>: minmax(0, 1fr) 38%;
+    <span class="t-pr">grid-template-rows</span>: auto 1fr auto;
+    <span class="t-pr">grid-template-areas</span>: "tags shot" "content shot" "cta cta";
+    <span class="t-pr">column-gap</span>: <span class="t-va">var(--space-4)</span>;
+    <span class="t-pr">width</span>: auto; <span class="t-pr">min-height</span>: 0; <span class="t-pr">height</span>: 328px;
+    <span class="t-pr">margin</span>: <span class="t-va">var(--space-4)</span>;
+    <span class="t-pr">padding</span>: <span class="t-va">var(--space-5)</span>;
+  }
+<span class="t-tag">  .ufs-promotion-tile__tags </span>{ <span class="t-pr">grid-area</span>: tags; <span class="t-pr">margin-bottom</span>: <span class="t-va">var(--space-3)</span>; }
+<span class="t-cm">  /* Fixed 328px height: long copy fades out instead of pushing the CTA. */</span>
+<span class="t-tag">  .ufs-promotion-tile__content </span>{ <span class="t-pr">grid-area</span>: content; <span class="t-pr">gap</span>: <span class="t-va">var(--space-2)</span>; <span class="t-pr">min-height</span>: 0; <span class="t-pr">overflow</span>: hidden; <span class="t-pr">-webkit-mask-image</span>: linear-gradient(to bottom, #000 calc(100% - <span class="t-va">var(--space-6)</span>), transparent); <span class="t-pr">mask-image</span>: linear-gradient(to bottom, #000 calc(100% - <span class="t-va">var(--space-6)</span>), transparent); }
+<span class="t-tag">  .ufs-promotion-tile__title </span>{ <span class="t-pr">font-size</span>: <span class="t-va">var(--text-h5-mob-size)</span>; }
+<span class="t-cm">  /* Back to in-flow sizing: on mobile the shot has its own grid column</span>
+<span class="t-cm">     and the tile height is fixed at 328px, so nothing to fit against. */</span>
+<span class="t-tag">  .ufs-promotion-tile__shot </span>{ <span class="t-pr">grid-area</span>: shot; <span class="t-pr">display</span>: flex; <span class="t-pr">align-items</span>: flex-start; <span class="t-pr">justify-content</span>: center; <span class="t-pr">min-height</span>: 0; <span class="t-pr">padding</span>: <span class="t-va">var(--space-2)</span> 0 <span class="t-va">var(--space-3)</span>; }
+<span class="t-tag">  .ufs-promotion-tile__shot img </span>{ <span class="t-pr">position</span>: static; <span class="t-pr">margin</span>: 0; <span class="t-pr">max-width</span>: 100%; <span class="t-pr">max-height</span>: 170px; }
+<span class="t-tag">  .ufs-promotion-tile__cta </span>{ <span class="t-pr">grid-area</span>: cta; <span class="t-pr">margin-top</span>: <span class="t-va">var(--space-3)</span>; }
+<span class="t-cm">  /* No packshot (any content variant, incl. headline): the text takes the</span>
+<span class="t-cm">     full width instead of leaving the 38% shot column empty. */</span>
+  .ufs-promotion-tile:not(.ufs-promotion-tile--image-only):not(:has(.ufs-promotion-tile__shot)) { <span class="t-pr">grid-template-columns</span>: 1fr; <span class="t-pr">grid-template-areas</span>: "tags" "content" "cta"; }
+<span class="t-cm">  /* Image-only: single column, CTA alone at the bottom. */</span>
+<span class="t-tag">  .ufs-promotion-tile--image-only </span>{ <span class="t-pr">grid-template-columns</span>: 1fr; <span class="t-pr">grid-template-rows</span>: 1fr auto; <span class="t-pr">grid-template-areas</span>: "." "cta"; <span class="t-pr">min-height</span>: 0; }
+<span class="t-tag">  .ufs-promotion-tile--dark::before </span>{
+    <span class="t-pr">background</span>: linear-gradient(to right, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 70%, transparent) 0%, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 20%, transparent) 70%);
+  }
+<span class="t-tag">  [dir="rtl"] .ufs-promotion-tile--dark::before </span>{
+    <span class="t-pr">background</span>: linear-gradient(to left, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 70%, transparent) 0%, color-mix(in srgb, <span class="t-va">var(--color-brand-dark)</span> 20%, transparent) 70%);
+  }
+}
+<span class="t-kw">@media (prefers-reduced-motion: reduce) </span>{
+<span class="t-tag">  .ufs-promotion-tile, .ufs-promotion-tile__bg img, .ufs-promotion-tile__shot img </span>{ <span class="t-pr">transition</span>: none; }
+<span class="t-tag">  .ufs-promotion-tile:hover, .ufs-promotion-tile:hover .ufs-promotion-tile__bg img, .ufs-promotion-tile:hover .ufs-promotion-tile__shot img </span>{ <span class="t-pr">transform</span>: none; }
+}</pre></div><div class="code-panel" data-tab="cb1-2"><div class="code-header"><span class="code-lang">JS</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre class="code-body" tabindex="0"><span class="t-cm">/* Promotion tiles are spliced into the rendered product grid at fixed
+   1-based slots (from the CMS), after the product tiles are built, so they
+   survive every re-render (sort, filter, tile concept switch). */</span>
+<span class="t-kw">var</span> PROMO_TILES = [
+  { slot: 3,  html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--light" href="/…"&gt;…&lt;/a&gt;'</span> },
+  { slot: 6,  html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="/…"&gt;…&lt;/a&gt;'</span> },
+  { slot: 10, html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="/…"&gt;…&lt;/a&gt;'</span> }
+];
+<span class="t-kw">function</span> withPromos(tiles) {
+  <span class="t-cm">// Ascending slots: each splice accounts for the promos already placed</span>
+  PROMO_TILES.forEach(<span class="t-kw">function</span> (t) { tiles.splice(Math.min(t.slot - 1, tiles.length), 0, t.html); });
+  <span class="t-kw">return</span> tiles;
+}
+<span class="t-kw">function</span> renderGrid() {
+  document.getElementById(<span class="t-str">'grid'</span>).innerHTML = withPromos(PRODUCTS.map(productTileHTML)).join(<span class="t-str">''</span>);
+}
+</pre></div></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ CONTENT VARIATIONS ═══════════════════════════════════════ -->
+    <section class="doc-section" id="content">
+      <div class="section-breadcrumb">Structure</div>
+      <h2 class="section-title">Content Variations</h2>
+      <p class="section-desc">The same component with full, partial and no content. Every optional part can be left out; what remains keeps its order (tags → text → packshot → CTA) and the CTA always stays at the bottom. Pick the variant from what the artwork already says: if the image carries the copy, use headline or image-only so text never doubles up.</p>
+      <div class="ds-card"><div class="card-title">Full content</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ideal for:</p><ul><li>eggs Benedict</li><li>fish</li><li>asparagus</li><li>vegetables</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Full — light</b><br>Tag · title · lead-in + bullets · packshot · CTA</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">Offer</span><span class="ufs-tile__badge">-20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Tomato Pronto&nbsp;2&nbsp;kg</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-to-use tomato base – 20% off until the end of the month.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/tomato-pronto-2kg.png" alt="Knorr Professional Tomato Pronto 2 kg" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See the offer</span></div>
+</a></div><figcaption><b>Full — dark</b><br>Two tags · title · paragraph · packshot · CTA</figcaption></figure></div></div><div class="ds-card"><div class="card-title">Partial content</div><div class="card-desc">Without a packshot the space between text and CTA stays empty, showing the background.</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>No description</b><br>Tag · title · packshot · CTA</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">Offer</span><span class="ufs-tile__badge">-20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Tomato Pronto&nbsp;2&nbsp;kg</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-to-use tomato base – 20% off until the end of the month.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See the offer</span></div>
+</a></div><figcaption><b>No packshot</b><br>Tags · title · description · CTA</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Title + packshot</b><br>No tags, no description</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 loyalty points free</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">We reward your first order!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See offer details</span></div>
+</a></div><figcaption><b>Headline</b><br>Tag · title · CTA, <code>--headline</code></figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">We reward your first order!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See offer details</span></div>
+</a></div><figcaption><b>Title + CTA</b><br><code>--headline</code>, no tag</figcaption></figure></div></div><div class="ds-card"><div class="card-title">No content</div><div class="card-desc">The artwork carries all the copy. Its <code>&lt;img&gt;</code> keeps descriptive alt text and the picture is not hidden from assistive tech.</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Order now!</span></div>
+</a></div><figcaption><b>Image only</b><br>Background + CTA, <code>--image-only</code></figcaption></figure></div></div><div class="ds-card"><div class="card-title">Content rules (CMS fields)</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Field</th><th>Required</th><th>Limit</th><th>Notes</th></tr></thead><tbody><tr><td>Background image (desktop)</td><td>Yes</td><td>–</td><td>See Images. Text sits straight on it, so keep the top area calm.</td></tr><tr><td>Background image (mobile)</td><td>No</td><td>–</td><td>Its own upload field. If only one image is uploaded, that image is shown on desktop and mobile; on mobile it is cropped to the 328px box, always centred.</td></tr><tr><td>Theme</td><td>Yes</td><td>light / dark</td><td><code>--light</code> for bright images (Squid Ink text), <code>--dark</code> for dark images (Salt text + scrim). Not used with <code>--image-only</code>.</td></tr><tr><td>Tags</td><td>No</td><td>0–2, ≤ 24 characters each</td><td>Same wording rules as product tile badges ("New", "Offer", "-20%").</td></tr><tr><td>Title</td><td>Yes, unless image-only</td><td>≤ 50 characters (2–3 lines)</td><td>Keep the pack size with a no-break space: "Hollandaise&amp;nbsp;1&amp;nbsp;L".</td></tr><tr><td>Description</td><td>No</td><td>≤ 90 characters, or a lead-in + up to 4 bullets</td><td>Mobile is a fixed 328px: longer copy fades out above the CTA instead of pushing it.</td></tr><tr><td>Packshot</td><td>No</td><td>1 image</td><td>Alt = product name. Not used with <code>--headline</code> or <code>--image-only</code>.</td></tr><tr><td>CTA label</td><td>Yes</td><td>≤ 24 characters</td><td>An action: "View product", "See the offer", "Order now!".</td></tr><tr><td>Link</td><td>Yes</td><td>URL</td><td>The whole tile goes there (PDP, promotion page, campaign landing).</td></tr><tr><td>Alt text</td><td>Image-only: yes</td><td>–</td><td>The artwork's own headline and product, so screen readers get the message.</td></tr></tbody></table></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ LIGHT &AMP; DARK ═══════════════════════════════════════ -->
+    <section class="doc-section" id="themes">
+      <div class="section-breadcrumb">Structure</div>
+      <h2 class="section-title">Light &amp; Dark</h2>
+      <p class="section-desc">The theme only sets the text colour and whether a scrim is drawn; layout and CTA are identical. Choose it from the background, not from the brand: text must reach 4.5:1 against the image area it sits on.</p>
+      <div class="ds-card"><div class="card-title">Same content, both themes</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-made, stable and bain-marie safe.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b><code>--light</code></b><br>Squid Ink text, no scrim</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-made, stable and bain-marie safe.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b><code>--dark</code></b><br>Salt text + Squid Ink scrim</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 loyalty points free</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">We reward your first order!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See offer details</span></div>
+</a></div><figcaption><b><code>--dark --headline</code></b><br>Salt text, no scrim: the artwork has a plain area for the copy</figcaption></figure></div></div><div class="ds-card"><div class="card-title">Rules</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Theme</th><th>Text</th><th>Scrim</th><th>Use when</th></tr></thead><tbody><tr><td><code>--light</code></td><td>--color-brand-dark</td><td>None</td><td>The image is light where the text sits (silver, white, pastel).</td></tr><tr><td><code>--dark</code></td><td>--color-salt</td><td>Squid Ink gradient (::before, z-index −1)</td><td>The image is dark or busy; the scrim guarantees contrast for any image.</td></tr><tr><td><code>--dark --headline</code> / <code>--light --headline</code></td><td>per theme</td><td>None</td><td>The artwork is designed with a plain copy area. Check contrast on the real image.</td></tr><tr><td><code>--image-only</code></td><td>–</td><td>None</td><td>All copy is in the artwork.</td></tr></tbody></table></div></div><div class="notice notice--warn"><span class="notice-icon">⚠️</span><div>The CTA stays <code>.btn-primary</code> on every background, including orange artwork (the headline example). Review contrast on the final image before publishing.</div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ IMAGES ═══════════════════════════════════════ -->
+    <section class="doc-section" id="images">
+      <div class="section-breadcrumb">Structure</div>
+      <h2 class="section-title">Images</h2>
+      <p class="section-desc">Editors upload a desktop background (required) and can upload a specific mobile background (optional). With both, <code>&lt;picture&gt;</code> art direction serves each one at its breakpoint and the browser downloads only the one it needs. With only one image, the same image is used on desktop and mobile. Crops are always centred, so key content belongs in the middle.</p>
+      <div class="ds-card"><div class="card-title">Image specs</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Image</th><th>Box it fills</th><th>Export</th><th>Notes</th></tr></thead><tbody><tr><td>Background — desktop</td><td>≈ 296 × 600 (4 cols, 1440px) to ≈ 600 × 620 (2 cols, 1279px)</td><td>1280 × 2240 (4:7), JPG / WebP / AVIF, ≤ 300 KB</td><td>Cropped to the cell with <code>cover</code>, centred. Keep focal content in the middle 60% of the width.</td></tr><tr><td>Background — mobile</td><td>≈ 358 × 328 (390px) to 736 × 328 (768px)</td><td>1536 × 656 (≈ 2.3:1), ≤ 200 KB</td><td>Optional upload. If it's missing, the desktop image is shown on mobile too, cropped to the box and always centred.</td></tr><tr><td>Packshot</td><td>Desktop ≤ 240px tall; mobile ≤ 170px tall, 38% wide</td><td>Transparent PNG / WebP, trimmed to the product, ≥ 480px on the long side</td><td>Contained, never cropped. The drop-shadow is added in CSS — don't bake one in.</td></tr></tbody></table></div></div><div class="ds-card"><div class="card-title">One image vs. two</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Uploaded</th><th>Desktop shows</th><th>Mobile shows</th><th>Markup</th></tr></thead><tbody><tr><td>Desktop + mobile</td><td>Desktop image</td><td>Mobile image</td><td><code>&lt;source media="(max-width: 768px)" srcset="…mobile…"&gt;</code> + <code>&lt;img src="…desktop…"&gt;</code></td></tr><tr><td>Desktop only</td><td>Desktop image</td><td>The same desktop image, centred crop</td><td>No <code>&lt;source&gt;</code>, just the <code>&lt;img&gt;</code></td></tr></tbody></table></div></div><div class="ds-card"><div class="card-title">Mobile: own image vs. desktop image</div><div class="card-desc">The mobile crop is always centred, so with a single image keep everything important in its vertical middle.</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ideal for:</p><ul><li>eggs Benedict</li><li>fish</li><li>asparagus</li><li>vegetables</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Mobile image uploaded</b><br>Landscape 1536 × 656 art</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ideal for:</p><ul><li>eggs Benedict</li><li>fish</li><li>asparagus</li><li>vegetables</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Desktop image only</b><br>Portrait image, centred crop</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Order now!</span></div>
+</a></div><figcaption><b>Desktop image only (artwork)</b><br>Copy at the top and bottom is cropped — upload a mobile version</figcaption></figure></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ PLACEMENT &AMP; INTERACTION ═══════════════════════════════════════ -->
+    <section class="doc-section" id="behavior">
+      <div class="section-breadcrumb">Behavior</div>
+      <h2 class="section-title">Placement &amp; Interaction</h2>
+      <p class="section-desc">The tile is content in the product grid, not a product: it isn't counted in "16 products", has no favourite, rating or price, and never reflows into the mobile list row.</p>
+      <div class="ds-card"><div class="card-title">Rules</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Topic</th><th>Behaviour</th></tr></thead><tbody><tr><td>Grid slot</td><td>Takes one cell at a fixed 1-based slot set by the CMS (catalog example: 3, 6, 10). Inserted after products render, so it survives re-renders, sorting and the tile-concept switch. A slot beyond the list appends at the end.</td></tr><tr><td>Height</td><td>Never sets the row height: the packshot area has no intrinsic height (<code>flex: 1 1 0</code> + absolutely positioned image), so the tile stretches to the product tiles beside it and the packshot scales down, proportions kept. With very long copy the tile grows like any other cell.</td></tr><tr><td>Mobile</td><td>Not a list row: a full-width card, 16px inset, fixed 328px, in the zero-gap list.</td></tr><tr><td>Click</td><td>The whole tile is one <code>&lt;a&gt;</code>. The CTA is a <code>&lt;span class="btn btn-primary"&gt;</code>, so there is one tab stop and one click target.</td></tr><tr><td>Focus</td><td>2px --color-brand-primary outline, 3px offset, on <code>:focus-visible</code>.</td></tr><tr><td>Accessible name</td><td>The link text: tags, title, description, packshot alt and CTA in DOM order. Image-only: background alt + CTA. Keep copy short so the name stays readable.</td></tr><tr><td>Heading</td><td><code>&lt;h3&gt;</code>, the same level as product tile titles.</td></tr></tbody></table></div></div><div class="ds-card"><div class="card-title">Placement (JS)</div><div class="code-block-wrap"><div class="code-tabs"><div class="code-tab active" onclick="switchTab(this,'cb2-0')">JS</div></div><div class="code-panel active" data-tab="cb2-0"><div class="code-header"><span class="code-lang">JS</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre class="code-body" tabindex="0"><span class="t-cm">/* Promotion tiles are spliced into the rendered product grid at fixed
+   1-based slots (from the CMS), after the product tiles are built, so they
+   survive every re-render (sort, filter, tile concept switch). */</span>
+<span class="t-kw">var</span> PROMO_TILES = [
+  { slot: 3,  html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--light" href="/…"&gt;…&lt;/a&gt;'</span> },
+  { slot: 6,  html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="/…"&gt;…&lt;/a&gt;'</span> },
+  { slot: 10, html: <span class="t-str">'&lt;a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="/…"&gt;…&lt;/a&gt;'</span> }
+];
+<span class="t-kw">function</span> withPromos(tiles) {
+  <span class="t-cm">// Ascending slots: each splice accounts for the promos already placed</span>
+  PROMO_TILES.forEach(<span class="t-kw">function</span> (t) { tiles.splice(Math.min(t.slot - 1, tiles.length), 0, t.html); });
+  <span class="t-kw">return</span> tiles;
+}
+<span class="t-kw">function</span> renderGrid() {
+  document.getElementById(<span class="t-str">'grid'</span>).innerHTML = withPromos(PRODUCTS.map(productTileHTML)).join(<span class="t-str">''</span>);
+}
+</pre></div></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ ANIMATION ═══════════════════════════════════════ -->
+    <section class="doc-section" id="animation">
+      <div class="section-breadcrumb">Behavior</div>
+      <h2 class="section-title">Animation</h2>
+      <p class="section-desc">Hover effects run only on a fine pointer (<code>@media (hover: hover) and (pointer: fine)</code>) so touch taps don't trigger them mid-swipe. With <code>prefers-reduced-motion: reduce</code>, all transitions are off and nothing moves on hover.</p>
+      <div class="ds-card"><div class="card-title">Motion</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Element</th><th>Trigger</th><th>Animation</th><th>Duration</th><th>Easing</th></tr></thead><tbody><tr><td>Tile</td><td>Hover</td><td>translateY(0 → −2px) + --shadow-md</td><td>200ms</td><td>ease</td></tr><tr><td>Background image</td><td>Hover</td><td>scale(1 → 1.06), clipped by the __bg frame</td><td>350ms</td><td>ease</td></tr><tr><td>Packshot</td><td>Hover</td><td>translateY(0 → −4px)</td><td>350ms</td><td>ease</td></tr><tr><td>CTA</td><td>Tile hover</td><td>background → --color-orange-900</td><td>150ms</td><td>ease (DS .btn)</td></tr><tr><td>All</td><td>Reduced motion</td><td>No transition, no transform</td><td>–</td><td>–</td></tr></tbody></table></div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ MOBILE EXAMPLES ═══════════════════════════════════════ -->
+    <section class="doc-section" id="mobile">
+      <div class="section-breadcrumb">Responsive</div>
+      <h2 class="section-title">Mobile Examples</h2>
+      <p class="section-desc">At ≤768px the tile is a full-width card, 328px tall, inset 16px in the zero-gap list. Text sits on the left and the packshot on the right (38%, top-aligned); the CTA spans the full width at the bottom. Without a packshot the text takes the full width. The title steps down to --text-h5-mob-size (18px).</p>
+      <div class="ds-card"><div class="card-title">390px</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">New</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Hollandaise Sauce&nbsp;1&nbsp;L</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ideal for:</p><ul><li>eggs Benedict</li><li>fish</li><li>asparagus</li><li>vegetables</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="Knorr Professional Hollandaise Sauce 1 L" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">View product</span></div>
+</a></div><figcaption><b>Full — light</b><br>Bullets past the box fade out above the CTA</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">Offer</span><span class="ufs-tile__badge">-20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Tomato Pronto&nbsp;2&nbsp;kg</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-to-use tomato base – 20% off until the end of the month.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/tomato-pronto-2kg.png" alt="Knorr Professional Tomato Pronto 2 kg" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See the offer</span></div>
+</a></div><figcaption><b>Full — dark</b><br>Scrim runs from the text side</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">Offer</span><span class="ufs-tile__badge">-20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">Knorr Professional Tomato Pronto&nbsp;2&nbsp;kg</h3>
+    <div class="ufs-promotion-tile__desc"><p>Ready-to-use tomato base – 20% off until the end of the month.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See the offer</span></div>
+</a></div><figcaption><b>No packshot</b><br>Text takes the full width</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 loyalty points free</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">We reward your first order!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">See offer details</span></div>
+</a></div><figcaption><b>Headline</b><br>Desktop image only, centred crop</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">Order now!</span></div>
+</a></div><figcaption><b>Image only</b><br>Portrait artwork, centred crop</figcaption></figure></div></div><div class="notice notice--info"><span class="notice-icon">ℹ️</span><div>Tablet (769–1279px) uses the desktop layout in a 2-column grid: the same tile, just wider.</div></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════ I18N &AMP; RTL ═══════════════════════════════════════ -->
+    <section class="doc-section" id="rtl">
+      <div class="section-breadcrumb">Internationalisation</div>
+      <h2 class="section-title">i18n &amp; RTL</h2>
+      <p class="section-desc">All tile copy is CMS content, so there are no UI strings to translate; the table gives the Arabic for the examples. Set <code>dir="rtl" lang="ar"</code> on the page (or a wrapper) and the tile mirrors on its own.</p>
+      <div class="ds-card"><div class="card-title">Example copy</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Part</th><th>English</th><th>Arabic</th></tr></thead><tbody><tr><td>Tag</td><td>New</td><td dir="rtl" lang="ar">جديد</td></tr><tr><td>Tag</td><td>Offer</td><td dir="rtl" lang="ar">عرض خاص</td></tr><tr><td>Tag</td><td>-20%</td><td dir="rtl" lang="ar">خصم 20%</td></tr><tr><td>Tag</td><td>3.800 loyalty points free</td><td dir="rtl" lang="ar">3.800 نقطة ولاء مجانًا</td></tr><tr><td>Title</td><td>Knorr Professional Hollandaise Sauce 1 L</td><td dir="rtl" lang="ar">صلصة هولنديز من كنور بروفيشنال 1 لتر</td></tr><tr><td>Title</td><td>Knorr Professional Tomato Pronto 2 kg</td><td dir="rtl" lang="ar">طماطم برونتو من كنور بروفيشنال 2 كغ</td></tr><tr><td>Title</td><td>We reward your first order!</td><td dir="rtl" lang="ar">نكافئك على طلبك الأول!</td></tr><tr><td>Description</td><td>Ideal for: eggs Benedict · fish · asparagus · vegetables</td><td dir="rtl" lang="ar">مثالية لـ: بيض بنديكت · الأسماك · الهليون · الخضروات</td></tr><tr><td>Description</td><td>Ready-to-use tomato base – 20% off until the end of the month.</td><td dir="rtl" lang="ar">قاعدة طماطم جاهزة للاستخدام – خصم 20% حتى نهاية الشهر.</td></tr><tr><td>CTA</td><td>View product</td><td dir="rtl" lang="ar">عرض المنتج</td></tr><tr><td>CTA</td><td>See the offer</td><td dir="rtl" lang="ar">اطّلع على العرض</td></tr><tr><td>CTA</td><td>See offer details</td><td dir="rtl" lang="ar">تفاصيل العرض</td></tr><tr><td>CTA</td><td>Order now!</td><td dir="rtl" lang="ar">اطلب الآن!</td></tr><tr><td>Alt (image-only)</td><td>Plant-based alternative to cooking cream – Knorr Professional Creamy Cooking Plant Based 1L</td><td dir="rtl" lang="ar">بديل نباتي لكريمة الطبخ – كنور بروفيشنال كريمي كوكينغ نباتي 1 لتر</td></tr></tbody></table></div></div><div class="ds-card"><div class="card-title">RTL — desktop</div><div dir="rtl" lang="ar"><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">جديد</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">صلصة هولنديز من كنور بروفيشنال&nbsp;1&nbsp;لتر</h3>
+    <div class="ufs-promotion-tile__desc"><p>مثالية لـ:</p><ul><li>بيض بنديكت</li><li>الأسماك</li><li>الهليون</li><li>الخضروات</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="صلصة هولنديز من كنور بروفيشنال 1 لتر" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">عرض المنتج</span></div>
+</a></div><figcaption><b>كامل — فاتح</b><br>Full — light</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">عرض خاص</span><span class="ufs-tile__badge">خصم 20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">طماطم برونتو من كنور بروفيشنال&nbsp;2&nbsp;كغ</h3>
+    <div class="ufs-promotion-tile__desc"><p>قاعدة طماطم جاهزة للاستخدام – خصم 20% حتى نهاية الشهر.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/tomato-pronto-2kg.png" alt="طماطم برونتو من كنور بروفيشنال 2 كغ" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">اطّلع على العرض</span></div>
+</a></div><figcaption><b>كامل — داكن</b><br>Full — dark</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">عرض خاص</span><span class="ufs-tile__badge">خصم 20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">طماطم برونتو من كنور بروفيشنال&nbsp;2&nbsp;كغ</h3>
+    <div class="ufs-promotion-tile__desc"><p>قاعدة طماطم جاهزة للاستخدام – خصم 20% حتى نهاية الشهر.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">اطّلع على العرض</span></div>
+</a></div><figcaption><b>بدون صورة منتج</b><br>Partial — no packshot</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 نقطة ولاء مجانًا</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">نكافئك على طلبك الأول!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">تفاصيل العرض</span></div>
+</a></div><figcaption><b>عنوان رئيسي</b><br>Partial — headline</figcaption></figure><figure class="pv-fig"><div class="pv-cell"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="بديل نباتي لكريمة الطبخ – كنور بروفيشنال كريمي كوكينغ نباتي 1 لتر" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">اطلب الآن!</span></div>
+</a></div><figcaption><b>صورة فقط</b><br>No content — image only</figcaption></figure></div></div></div><div class="ds-card"><div class="card-title">RTL — mobile</div><div class="pv-tiles" aria-hidden="true" inert><figure class="pv-fig pv-fig--m"><div class="pv-mob"><div dir="rtl" lang="ar"><a class="ufs-promotion-tile ufs-promotion-tile--light" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-light-mobile.jpg">
+    <img src="../images/promotion-tile/bg-light-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">جديد</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">صلصة هولنديز من كنور بروفيشنال&nbsp;1&nbsp;لتر</h3>
+    <div class="ufs-promotion-tile__desc"><p>مثالية لـ:</p><ul><li>بيض بنديكت</li><li>الأسماك</li><li>الهليون</li><li>الخضروات</li></ul></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/hollandaise-sauce-1l.png" alt="صلصة هولنديز من كنور بروفيشنال 1 لتر" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">عرض المنتج</span></div>
+</a></div></div><figcaption><b>Full — light</b><br>Packshot on the left</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><div dir="rtl" lang="ar"><a class="ufs-promotion-tile ufs-promotion-tile--dark" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="../images/promotion-tile/bg-dark-mobile.jpg">
+    <img src="../images/promotion-tile/bg-dark-desktop.jpg" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">عرض خاص</span><span class="ufs-tile__badge">خصم 20%</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">طماطم برونتو من كنور بروفيشنال&nbsp;2&nbsp;كغ</h3>
+    <div class="ufs-promotion-tile__desc"><p>قاعدة طماطم جاهزة للاستخدام – خصم 20% حتى نهاية الشهر.</p></div>
+  </div>
+  <div class="ufs-promotion-tile__shot"><img src="../images/promotion-tile/tomato-pronto-2kg.png" alt="طماطم برونتو من كنور بروفيشنال 2 كغ" loading="lazy"></div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">اطّلع على العرض</span></div>
+</a></div></div><figcaption><b>Full — dark</b><br>Scrim from the right</figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><div dir="rtl" lang="ar"><a class="ufs-promotion-tile ufs-promotion-tile--dark ufs-promotion-tile--headline" href="#">
+  <picture class="ufs-promotion-tile__bg" aria-hidden="true">
+    <img src="../images/promotion-tile/webshop-promotile.avif" alt="" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__tags"><span class="ufs-tile__badge">3.800 نقطة ولاء مجانًا</span></div>
+  <div class="ufs-promotion-tile__content">
+    <h3 class="ufs-promotion-tile__title">نكافئك على طلبك الأول!</h3>
+  </div>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">تفاصيل العرض</span></div>
+</a></div></div><figcaption><b>Headline</b></figcaption></figure><figure class="pv-fig pv-fig--m"><div class="pv-mob"><div dir="rtl" lang="ar"><a class="ufs-promotion-tile ufs-promotion-tile--image-only" href="#">
+  <picture class="ufs-promotion-tile__bg">
+    <img src="../images/promotion-tile/webshop-promotile-2.avif" alt="بديل نباتي لكريمة الطبخ – كنور بروفيشنال كريمي كوكينغ نباتي 1 لتر" loading="lazy">
+  </picture>
+  <div class="ufs-promotion-tile__cta"><span class="btn btn-primary">اطلب الآن!</span></div>
+</a></div></div><figcaption><b>Image only</b></figcaption></figure></div></div><div class="ds-card"><div class="card-title">RTL rules</div><div class="spec-table-wrap"><table class="spec-table"><thead><tr><th>Part</th><th>Rule</th></tr></thead><tbody><tr><td>Text, tags, bullets</td><td>Follow <code>dir</code>: start-aligned on the right. Bullet spacing uses <code>margin-inline-end</code>.</td></tr><tr><td>Font</td><td><code>font-family: var(--font-family)</code> on the tile re-reads the token, which tokens.css switches to IBM Plex Arabic under <code>[dir="rtl"]</code>.</td></tr><tr><td>Mobile columns</td><td>The grid follows the writing direction: text on the right, packshot on the left. No extra CSS.</td></tr><tr><td>Dark scrim (mobile)</td><td>Flipped to run from the right: <code>[dir="rtl"] .ufs-promotion-tile--dark::before</code> uses <code>to left</code>.</td></tr><tr><td>Background & packshot</td><td>Not mirrored. Artwork with baked-in copy (headline, image-only) must be supplied per market — the examples below reuse the Dutch and product artwork for layout only.</td></tr><tr><td>Numbers</td><td>Western digits as in the market copy ("3.800", "20%").</td></tr></tbody></table></div></div>
+    </section>
+
+  </main>
+
+
+  </script>
+  <script src="../ds-version.js"></script>
+</body>
+</html>
