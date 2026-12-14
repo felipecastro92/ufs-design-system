@@ -1,0 +1,629 @@
+/* ==========================================================================
+   First-visit journey — the article personalises itself as the reader
+   shares information. Scripted prototype, all data illustrative.
+   Ladder: inferred (location, source) → tap chips (type, covers) → tappable
+   numbers / calculator → menu scan → save plan (identity) → finish account.
+   ========================================================================== */
+(() => {
+  const IMG = '../../../handover/images/', ICON = '../../../handover/icons/';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const money = (n, d = 0) => '£' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const money2 = n => money(n, 2);
+
+  /* ---------- Catalogue (real Knorr packshots in the DS repo) ---------- */
+  const P = {
+    stock45: { name: 'Knorr Chicken Stock Granules', pack: '4.5kg · makes 225L', price: 42.90, img: 'catalog/knorr/chicken-stock-granules-4-5kg.jpg', why: 'Gravy & soup' },
+    onion:   { name: 'Knorr Brown Onion Soup',       pack: '1.6kg · makes 27L',  price: 14.50, img: 'catalog/knorr/brown-onion-soup-1-6kg.jpg',      why: 'Rich jus base' },
+    holl:    { name: 'Knorr Hollandaise Sauce',      pack: '1L',                 price: 8.60,  img: 'catalog/knorr/hollandaise-sauce-1l.jpg',        why: 'Holds all service' },
+    mash:    { name: 'Knorr Mash Flakes',            pack: '2kg · makes 15kg',   price: 13.40, img: 'catalog/knorr/mash-flakes-2kg.jpg',             why: 'Smooth at volume' },
+    aromat:  { name: 'Knorr Aromat Seasoning',       pack: '1kg',                price: 9.80,  img: 'catalog/knorr/aromat-original-1kg.jpg',         why: 'Finishing seasoning' },
+    tomato:  { name: 'Knorr Tomato Pronto',          pack: '2kg',                price: 6.90,  img: 'catalog/knorr/tomato-pronto-2kg.jpg',           why: 'Sauces & soups' },
+  };
+
+  /* ---------- Recipes (illustrative costings; base = a Knorr product from P) ----------
+     pc   ingredient cost per plate (£)       use  grams/ml of the Knorr base per plate
+     fit  kitchen types it suits best (badge)  ing  [name, qty per plate, unit, productKey?] */
+  const R = {
+    turkey: { t: 'Turkey crown, make-ahead gravy', img: 'academy/d4cddb78-4e76-449e-b163-8f50e8d6f2a3.jpg', course: 'Main', mins: 50, ahead: 'Gravy up to 48 h', diet: 'Gluten free option', base: 'stock45', use: 6, pc: 4.60, fit: ['restaurant', 'pub', 'caterer'],
+      ing: [['Turkey crown, boned and rolled', 180, 'g'], ['Knorr Chicken Stock Granules', 6, 'g', 'stock45'], ['Roasting juices and onion', 30, 'g'], ['Redcurrant jelly', 5, 'g'], ['Tenderstem and sprouts', 90, 'g']],
+      steps: ['The day before: make the gravy on Knorr Chicken Stock Granules, cool fast and chill.', 'Roast the crowns to 72 °C core and rest for 30 minutes under foil.', 'Reheat the gravy, finish with the roasting juices and redcurrant jelly.', 'Carve to order and plate with greens from the steamer.'] },
+    bisque: { t: 'Peri-peri prawn bisque', img: 'recipes/peri-peri-prawn-bisque-hot-pot-main-header.avif', course: 'Starter', mins: 35, ahead: 'Base up to 3 days', diet: 'Gluten free', base: 'stock45', use: 8, pc: 1.90, fit: ['restaurant', 'hotel'],
+      ing: [['Shell-on prawns', 60, 'g'], ['Knorr Chicken Stock Granules', 8, 'g', 'stock45'], ['Tomato, onion and peri-peri paste', 45, 'g'], ['Single cream', 25, 'ml']],
+      steps: ['Roast the prawn shells hard, then build the bisque on Knorr stock.', 'Simmer 20 minutes, blend, pass and chill in 2 L batches.', 'On the day, reheat a batch at a time and finish with cream.', 'Serve with the prawn tails and a pinch of peri-peri.'] },
+    broth: { t: 'Chestnut and mushroom broth', img: 'academy/060aa3d3-e90f-49d5-b22c-53e50bc140d5.jpg', course: 'Starter', mins: 30, ahead: 'Up to 3 days', diet: 'Dairy free', base: 'stock45', use: 7, pc: 1.30, fit: ['pub', 'caterer', 'cafe'],
+      ing: [['Chestnut mushrooms', 70, 'g'], ['Knorr Chicken Stock Granules', 7, 'g', 'stock45'], ['Cooked chestnuts', 25, 'g'], ['Thyme and shallot', 15, 'g']],
+      steps: ['Sweat the shallots and mushrooms until dark and sticky.', 'Add Knorr stock and chestnuts, then simmer 15 minutes.', 'Chill in batches; it holds three days and travels well in hot boxes.', 'Reheat and finish with thyme oil.'] },
+    braise: { t: 'Red wine beef braise, brown onion jus', img: 'quiz/recipe-watercress.jpg', course: 'Main', mins: 40, ahead: 'Braise 2 days ahead', diet: 'Gluten free option', base: 'onion', use: 12, pc: 5.20, fit: ['pub', 'restaurant', 'hotel'],
+      ing: [['Beef shin, diced', 200, 'g'], ['Knorr Brown Onion Soup', 12, 'g', 'onion'], ['Red wine', 60, 'ml'], ['Carrot, celery and bay', 70, 'g']],
+      steps: ['Sear the beef in batches and deglaze with the red wine.', 'Make a jus on Knorr Brown Onion and cover the beef.', 'Braise at 150 °C for 3 hours, then cool in the liquor.', 'Portion cold, reheat to order and reduce the jus at the pass.'] },
+    salmon: { t: 'Salmon, winter greens, hollandaise', img: 'academy/e3ba3d7f-6c2b-4da7-96af-90810f356ecd.jpg', course: 'Main', mins: 25, ahead: 'Sauce holds all service', diet: 'Gluten free', base: 'holl', use: 50, pc: 4.80, fit: ['hotel', 'restaurant'],
+      ing: [['Salmon fillet, skin on', 150, 'g'], ['Knorr Hollandaise Sauce', 50, 'ml', 'holl'], ['Kale and leeks', 90, 'g'], ['Lemon and dill', 10, 'g']],
+      steps: ['Warm the Knorr Hollandaise in a bain-marie; it holds without splitting all service.', 'Roast the salmon skin-side down, 8 minutes at 200 °C.', 'Sauté the greens in batches with lemon.', 'Plate, spoon over the hollandaise and finish with dill.'] },
+    benedict: { t: 'Festive eggs Benedict', img: 'tiles/recipe.jpg', course: 'Brunch', mins: 15, ahead: 'Sauce holds all service', diet: 'Vegetarian option', base: 'holl', use: 40, pc: 2.10, fit: ['cafe', 'hotel'],
+      ing: [['Free-range eggs', 2, 'pcs'], ['Knorr Hollandaise Sauce', 40, 'ml', 'holl'], ['Toasted muffin', 1, 'pcs'], ['Ham hock or spinach', 50, 'g']],
+      steps: ['Poach the eggs ahead, refresh in iced water and hold chilled.', 'Keep the Knorr Hollandaise warm for the whole brunch service.', 'Reheat the eggs in simmering water for 60 seconds.', 'Build on the muffin and finish with chives.'] },
+    squash: { t: 'Roast squash, sage hollandaise', img: 'academy/92df001b-b5e0-4091-8ae5-89381fc6a8e7.jpg', course: 'Starter', mins: 30, ahead: 'Squash roasted ahead', diet: 'Vegetarian', base: 'holl', use: 35, pc: 1.40, fit: ['hotel', 'caterer', 'cafe'],
+      ing: [['Small squash, halved', 160, 'g'], ['Knorr Hollandaise Sauce', 35, 'ml', 'holl'], ['Crispy sage', 3, 'g'], ['Toasted seeds', 10, 'g']],
+      steps: ['Roast the squash the day before and chill on trays.', 'Reheat at 180 °C for 10 minutes.', 'Fold crispy sage through the warm hollandaise.', 'Pour over at the pass and scatter the seeds.'] },
+    zen: { t: 'Morogo and watermelon zen bowl', img: 'recipes/morogo-and-watermelon-zen-bowl-with-sweet-sour-chilli-honey-dressing-main-header.webp', course: 'Main', mins: 20, ahead: 'Components 2 days ahead', diet: 'Vegan', short: 'Zen bowl', base: 'aromat', use: 2, pc: 2.20, fit: ['cafe', 'restaurant'], jan: true,
+      ing: [['Morogo or spinach', 60, 'g'], ['Watermelon', 80, 'g'], ['Brown rice', 70, 'g'], ['Knorr Aromat Seasoning', 2, 'g', 'aromat'], ['Sweet-sour chilli dressing', 25, 'ml']],
+      steps: ['Cook and chill the rice; make the dressing.', 'Wilt the greens and season with Aromat.', 'Build the bowls to order from chilled components.', 'Dress and serve.'] },
+    pea: { t: 'Pea, asparagus and mint salad', img: 'quiz/recipe-pea-asparagus.jpg', course: 'Starter', mins: 15, ahead: 'Veg blanched ahead', diet: 'Vegan', short: 'Pea salad', base: 'aromat', use: 1.5, pc: 1.50, fit: ['hotel', 'pub', 'caterer'], jan: true,
+      ing: [['Peas and asparagus', 110, 'g'], ['Mint and lemon', 8, 'g'], ['Knorr Aromat Seasoning', 1.5, 'g', 'aromat'], ['Toasted almonds', 10, 'g']],
+      steps: ['Blanch the peas and asparagus, then refresh.', 'Dress with lemon, mint and Aromat to order.', 'Finish with toasted almonds.'] },
+  };
+  const PACK = { stock45: 4500, onion: 1600, holl: 1000, mash: 2000, aromat: 1000, tomato: 2000 };
+  // One base, three dishes: which base each kitchen type is shown
+  const FAMILY = { restaurant: 'stock45', pub: 'stock45', hotel: 'holl', caterer: 'stock45', cafe: 'holl' };
+  const SWAP = { stock45: 'turkey', onion: 'braise', holl: 'salmon' };
+  const SHARE = { Starter: 0.25, Main: 0.5, Brunch: 0.5 };
+
+  /* ---------- Kitchen types: what the article rewrites per answer ---------- */
+  const TYPES = {
+    restaurant: { label: 'Restaurant', noun: 'restaurant', plural: 'restaurants', icon: 'main_course', covers: 120, price: 55, dish: 'a roast turkey ballotine with pigs in blankets and cranberry jus',
+      extra: 'A tasting-menu upgrade (£15 a head) for tables that want to go all out', prods: ['stock45', 'holl', 'onion', 'mash'],
+      prep: 'For a restaurant set menu, that means one stock for your turkey jus and soup, a hollandaise you can hold through brunch and lunch, and a smooth mash that survives the pass.' },
+    pub: { label: 'Pub', noun: 'pub', plural: 'pubs', icon: 'beef', covers: 90, price: 39, dish: 'roast turkey with all the trimmings',
+      extra: 'Christmas Eve takeaway roasts, collected from the bar between 4 and 7pm', prods: ['stock45', 'mash', 'onion', 'aromat'],
+      prep: 'For a pub lunch service, that means one stock for gravy and soup, a brown onion base for the beef jus, and mash that holds for two hours on the hotplate.' },
+    hotel: { label: 'Hotel', noun: 'hotel', plural: 'hotels', icon: 'home', covers: 220, price: 65, dish: 'a Christmas Day carvery with three roasts',
+      extra: 'A Boxing Day brunch for residents and locals, sold as a package with the room', prods: ['holl', 'stock45', 'onion', 'mash'],
+      prep: 'For a hotel running breakfast, lunch and banqueting at once, that means shared bases across every outlet: one stock, one hollandaise, one mash, prepped centrally.' },
+    caterer: { label: 'Caterer / events', noun: 'catering business', plural: 'caterers', icon: 'chef', covers: 300, price: 42, dish: 'plated turkey for office parties of 200',
+      extra: 'Add-on canapé rounds and late-night bacon rolls, priced per head at booking', prods: ['stock45', 'mash', 'tomato', 'onion'],
+      prep: 'For events, that means bases that travel and reheat well: a stock-based gravy, a tomato sauce for the vegetarian main and mash that holds in hot boxes.' },
+    cafe: { label: 'Café', noun: 'café', plural: 'cafés', icon: 'desserts', covers: 60, price: 24, dish: 'a festive turkey and stuffing toastie',
+      extra: 'Mince pie and hot chocolate bundles for the school-run crowd', prods: ['aromat', 'holl', 'tomato', 'mash'],
+      prep: 'For a café, that means a couple of versatile sauces you can hold all day and a seasoning that makes your festive specials taste consistent from 8am to 4pm.' },
+  };
+  const GENERIC = { label: null, noun: 'restaurant', plural: 'kitchens', covers: 120, price: 45, dish: 'roast turkey with all the trimmings',
+    extra: 'Christmas Eve takeaway dinners, pre-ordered and paid in advance', prods: ['stock45', 'holl', 'onion', 'mash'],
+    prep: 'Think one stock for gravy and soup, a sauce you can hold all service, and a mash that survives the pass.' };
+
+  /* ---------- Arrival sources ---------- */
+  const SOURCES = {
+    google:     { label: 'Google',           loc: 'Manchester', ref: 'Google search', sig: 'utm_source=google · utm_medium=organic · query “christmas menu profit margin uk”' },
+    claude:     { label: 'Claude / ChatGPT', loc: 'London',     ref: 'Claude',        sig: 'referrer=claude.ai · utm_source=claude · utm_medium=ai_assistant' },
+    instagram:  { label: 'Instagram',        loc: 'Leeds',      ref: 'Instagram',     sig: 'utm_source=instagram · utm_medium=social · utm_campaign=xmas_margins_reel' },
+    newsletter: { label: 'Newsletter',       loc: 'Bristol',    ref: 'December newsletter', sig: 'utm_source=newsletter · utm_campaign=dec_edition · known subscriber', known: { first: 'Sam', last: 'Okafor', contact: 'sam.okafor@thecopperpot.co.uk' } },
+  };
+
+  /* ---------- Menus for the inline scan ---------- */
+  const RED_LION = { name: 'The Red Lion', biz: 'pub', setPrice: 35, dishes: [
+    { sec: 'Starters' },
+    { d: 'Spiced parsnip soup', p: 7.5, fc: 21 }, { d: 'Prawn cocktail', p: 8.5, fc: 31 }, { d: 'Chicken liver pâté, toast', p: 8, fc: 24 },
+    { sec: 'Mains' },
+    { d: 'Roast turkey, all the trimmings', p: 19.5, fc: 36, fix: { t: 'Make the gravy on Knorr Chicken Stock Granules', save: 0.62, to: 33, k: 'stock45' } },
+    { d: 'Braised beef, red wine jus', p: 22, fc: 38, fix: { t: 'Build the jus on a Knorr Brown Onion base', save: 0.85, to: 34, k: 'onion' } },
+    { d: 'Salmon, hollandaise', p: 20, fc: 33, fix: { t: 'Switch to Knorr Hollandaise: no split sauces mid-service', save: 0.48, to: 30.6, k: 'holl' } },
+    { d: 'Nut roast, onion gravy', p: 16, fc: 26 },
+    { sec: 'Desserts' },
+    { d: 'Christmas pudding, brandy sauce', p: 7, fc: 22 }, { d: 'Chocolate torte', p: 7.5, fc: 27 },
+  ] };
+  function draftMenu(t) {
+    const k = t.price / 45;
+    return { name: 'Your festive set menu', draft: true, setPrice: t.price, dishes: [
+      { sec: 'Starters' }, { d: 'Roasted celeriac soup, chestnut crumb', p: 8 * k, fc: 22 }, { d: 'Beetroot-cured salmon', p: 9.5 * k, fc: 29 },
+      { sec: 'Mains' },
+      { d: t.dish.replace(/^a /, '').replace(/^./, c => c.toUpperCase()), p: 21 * k, fc: 35, fix: { t: 'Make the gravy on Knorr Chicken Stock Granules', save: 0.6, to: 32, k: 'stock45' } },
+      { d: 'Slow-cooked beef, red wine jus', p: 23 * k, fc: 37, fix: { t: 'Build the jus on a Knorr Brown Onion base', save: 0.8, to: 33, k: 'onion' } },
+      { d: 'Wild mushroom & chestnut pithivier', p: 18 * k, fc: 27 },
+      { sec: 'Desserts' }, { d: 'Christmas pudding, brandy custard', p: 7.5 * k, fc: 23 }, { d: 'Clementine posset', p: 7.5 * k, fc: 19 },
+    ] };
+  }
+
+  /* ---------- State ---------- */
+  let S, ui, cart = 0;
+  const favs = new Set(), added = new Set();
+  function fresh(src) {
+    const s = SOURCES[src]; s.knownOff = false;
+    S = { src, loc: s.loc, locHidden: false, biz: null, covers: null, price: null, foodcost: null, menu: null,
+      first: s.known?.first || null, last: s.known?.last || null, contact: s.known?.contact || null, business: null, newsletter: !!s.known, saved: false, detected: false };
+    ui = { tuneSkipped: false, scan: 'intro', kind: 'christmas', contactMode: 'email', nudged: false, interacted: false };
+  }
+  const T = () => TYPES[S.biz] || GENERIC;
+  const covers = () => S.covers ?? T().covers;
+  const price = () => S.price ?? T().price;
+  const foodcost = () => S.foodcost ?? Math.round(price() / 1.2 * 0.33 * 100) / 100;
+  const festive = () => covers() * 11;
+  const revenue = () => festive() * price();
+  const known = () => !!S.biz;
+  const num = (k, txt) => `<button class="jx-num ${S[k] != null ? 'is-mine' : ''}" data-k="${k}" aria-label="Change ${k === 'covers' ? 'covers' : 'price'}">${txt}</button>`;
+
+  /* ---------- Article text ---------- */
+  function texts() {
+    const t = T(), c = covers(), p = price(), mine = known();
+    const lead = mine ? `For your ${t.noun}` : `For a typical ${t.noun}`;
+    const menuLine = S.menu ? ` Your ${S.menu.count}-dish ${S.menu.kind === 'regular' ? 'menu' : 'Christmas menu'} averages a <b>${S.menu.avgFc}%</b> food cost.` : '';
+    return {
+      'dek': 'December can deliver a third of your quarter’s takings, but rising costs and agency staff squeeze margins hardest exactly when you’re busiest. Here’s how to make every festive cover count.',
+      'intro1': `${lead} serving ${num('covers', c)} covers on Christmas Day, the festive season can mean around <b>${festive().toLocaleString('en-GB')}</b> set-menu covers and <b>${money(revenue())}</b> in sales at ${num('price', money(p))} a head.${menuLine}${mine ? `<span class="jx-tag">For your ${t.noun}</span>` : ''}`,
+      'intro2': `The catch: food costs are up 6% on last year, and agency chefs cost more in December than in any other month. Shave just three points off your food cost and that’s <b>${money(revenue() / 1.2 * 0.03)}</b> back in your pocket this season${mine ? '' : ` (for a typical ${t.noun})`}.`,
+      's1a': `Work backwards from a food cost of 28–30%. A three-course menu at ${num('price', money(p))} (${money2(p / 1.2)} ex VAT) should cost no more than <b>${money2(p / 1.2 * 0.29)}</b> a head to make. Most festive menus creep past that because of one expensive main.`,
+      's1b': `${mine ? `For ${t.plural} like yours` : 'For most kitchens'}, that main is ${t.dish}. Cost it first, garnish it last, and keep premium extras (a lobster starter, a cheese course) as paid add-ons rather than included.`,
+      's2a': 'Christmas Day is a stamina test. The kitchens that cope best prep a handful of bases ahead (a stock, a gravy, a sauce, a purée) and finish dozens of dishes from them.',
+      's2b': t.prep,
+      's3a': 'December waste hides in garnish, over-ordered veg and the last 20 portions of a dish nobody wants on the 23rd.',
+      's3b': `Price a “chef’s choice” lunch to use up surplus, batch-cook sauces and freeze them in portions, and order fresh produce twice a week rather than once.${mine ? ` At ${c} covers on the day, a 5% cut in waste is worth about <b>${money(festive() * foodcost() * 0.05)}</b> over the season.` : ''}`,
+      's4a': 'Your guests are already in a spending mood. The easiest margin is in what they add.',
+      's4list': `<li>${t.extra}</li><li>A festive brunch on the weekends before Christmas: eggs Benedict, smoked salmon, spiced pancakes</li><li>Pre-ordered drinks packages for parties of eight or more, paid at booking</li>`,
+      's5a': `Map your bookings by the hour, not by the day. ${c} covers on Christmas Day rarely means ${c} at once: staggered 90-minute sittings let a smaller brigade cook better food.`,
+      's6a': `Supplier prices move in November. Lock in your festive staples now and you know your food cost before the first party books.${cart ? ` You have <b>${cart} festive staple${cart > 1 ? 's' : ''}</b> in your basket, ready to order.` : ''}`,
+      's7a': 'January is quiet and cash-hungry. Set your Dry January and Veganuary specials now, so the team can trial them on the slow days between Christmas and New Year.',
+    };
+  }
+  function renderText(flash = true) {
+    const tx = texts();
+    for (const [k, v] of Object.entries(tx)) {
+      const el = document.getElementById('t-' + k); if (!el) continue;
+      if (el.innerHTML !== v) {
+        const had = el.innerHTML !== '';
+        el.innerHTML = v;
+        if (flash && had) { el.classList.add('is-tuned'); setTimeout(() => el.classList.remove('is-tuned'), 1400); }
+      }
+    }
+    renderRecipes();
+  }
+
+  /* ---------- Source modules ---------- */
+  function renderSource() {
+    const slot = $('#slot-source'); const s = SOURCES[S.src];
+    let html = '';
+    if (S.src === 'claude') html = `<div class="jx-mod jx-mod--ai jx-tldr" data-cmp="AssistantSummary"><span class="jx-ref"><i></i>Referred by Claude</span>
+      <h3>The 30-second version</h3>
+      <ul><li>Aim for a 28–30% food cost on your set menu. Fix the priciest main first.</li><li>Prep bases the day before to free up chefs on the day.</li><li>Add paid extras and lock in supplier prices in November.</li></ul>
+      <div class="jx-scan__opts"><button class="btn btn-primary" data-go="scan-run">Apply it to my menu · 30 sec</button><button class="jx-link" data-go="s1">Read the full article ↓</button></div></div>
+      <div id="slot-scan-top"></div>`;
+    if (S.src === 'instagram') html = `<div class="jx-wins" data-cmp="QuickWins">
+      ${[['Quick win 1', 'Price for 28–30% food cost', 'Start with your most expensive main.', 'quiz/recipe-sosaties.jpg'], ['Quick win 2', 'Make gravy the day before', 'Frees a burner and a chef on the day.', 'hero/recipe.jpg'], ['Quick win 3', 'Sell the extras', 'Brunch, takeaway roasts, drinks packages.', 'quiz/recipe-watercress.jpg']]
+        .map(w => `<div class="jx-win"><img src="${IMG}${w[3]}" alt=""><div><span class="text-overline">${w[0]}</span><b>${w[1]}</b><span class="text-body-sm">${w[2]}</span></div></div>`).join('')}</div>
+      <div id="slot-tune-top"></div>`;
+    if (S.src === 'newsletter') html = `<div class="jx-mod jx-mod--soft" data-cmp="WelcomeBack" id="welcome"></div>`;
+    slot.innerHTML = html;
+    if (S.src === 'newsletter') renderWelcome();
+  }
+  function renderWelcome() {
+    const el = $('#welcome'); if (!el) return;
+    el.innerHTML = `<div class="jx-welcome"><span class="jx-welcome__av">SO</span><div style="flex:1"><h3>Welcome back, Sam</h3>
+      <p>You’re reading from our December newsletter. Tell us what kind of kitchen you run and January’s edition will be written for you.</p>
+      ${tuneBody()}</div></div>`;
+    bindTune(el);
+  }
+
+  /* ---------- Tune ("make this article yours") ---------- */
+  function tuneBody() {
+    if (!S.biz) return `<div class="jx-chips">${Object.entries(TYPES).map(([k, t]) => `<button class="jx-chip" data-biz="${k}" aria-pressed="false"><img src="${ICON}${t.icon}.svg" alt="">${t.label}</button>`).join('')}</div>`;
+    const done = `<div class="jx-done">✦ Rewritten for ${T().plural}: examples, dishes and numbers updated <button class="jx-skip" data-act="change-biz">Change</button></div>`;
+    if (S.covers == null) return done + `<div class="jx-q2 jx-reveal"><b>Roughly how many covers on Christmas Day?</b><div class="jx-chips">${[['Under 50', 40], ['50–100', 80], ['100–200', 150], ['200+', 260]].map(c => `<button class="jx-chip" data-cov="${c[1]}">${c[0]}</button>`).join('')}</div></div>`;
+    return `<div class="jx-done">✦ Personalised for a ${T().noun} with ~${S.covers} covers on Christmas Day <button class="jx-skip" data-act="change-biz">Change</button></div>
+      ${S.menu ? '' : `<div class="jx-q2 jx-reveal" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-4);flex-wrap:wrap"><span class="text-body-sm">Next: see these numbers for <b>your actual menu</b>.</span><button class="btn btn-secondary btn-sm" data-go="scan">Cost my menu · 30 sec</button></div>`}`;
+  }
+  function renderTune() {
+    const host = S.src === 'instagram' ? $('#slot-tune-top') : $('#slot-tune');
+    ['#slot-tune', '#slot-tune-top'].forEach(s => { const e = $(s); if (e && e !== host) e.innerHTML = ''; });
+    if (S.src === 'newsletter') { $('#slot-tune').innerHTML = ''; return renderWelcome(); }
+    if (!host) return;
+    if (ui.tuneSkipped && !S.biz) { host.innerHTML = `<p class="text-body-sm" style="margin:var(--space-2) 0 var(--space-6)"><button class="jx-link" data-act="unskip">✦ Personalise this article for your kitchen</button></p>`; return; }
+    host.innerHTML = `<div class="jx-mod ${S.biz ? '' : 'jx-mod--ai'}" data-cmp="ArticleTuner">
+      <p class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">Make this article yours</p>
+      ${S.biz ? '' : '<h3>What kind of kitchen do you run?</h3><p>One tap. We’ll rewrite the examples, dishes and numbers for you. No sign-up.</p>'}
+      ${tuneBody()}
+      ${S.biz ? '' : '<div style="margin-top:var(--space-4)"><button class="jx-skip" data-act="skip">Not now</button></div>'}</div>`;
+    bindTune(host);
+  }
+  function bindTune(root) {
+    $$('[data-biz]', root).forEach(b => b.addEventListener('click', () => { touch(); S.biz = b.dataset.biz; update(); toast(`Article rewritten for ${T().plural}`); }));
+    $$('[data-cov]', root).forEach(b => b.addEventListener('click', () => { touch(); S.covers = +b.dataset.cov; update(); toast('Numbers updated for your covers'); }));
+  }
+
+  /* ---------- Calculator ---------- */
+  function renderCalc() {
+    const host = $('#slot-calc');
+    host.innerHTML = `<div class="jx-mod" data-cmp="MarginCalculator"><p class="jx-mod__eyebrow text-overline">Interactive · Christmas margin calculator</p>
+      <h3>Check your festive numbers</h3><p>${S.menu ? 'Pre-filled from your menu. ' : ''}Move the sliders. Everything in this article updates with you.</p>
+      <div class="jx-calc"><div>
+        <div class="jx-field"><label>Set menu price per head <b data-o="price"></b></label><input class="jx-range" type="range" data-i="price" min="15" max="90" step="1"></div>
+        <div class="jx-field"><label>Food cost per head <small>ingredients only</small><b data-o="foodcost"></b></label><input class="jx-range" type="range" data-i="foodcost" min="3" max="30" step="0.1"></div>
+        <div class="jx-field"><label>Covers on Christmas Day <b data-o="covers"></b></label><input class="jx-range" type="range" data-i="covers" min="10" max="400" step="5"></div>
+      </div><div class="jx-out"><span class="text-body-xs" style="color:var(--color-mushroom-900)">Food cost</span><div class="jx-out__pct" data-o="pct"></div>
+        <div class="jx-bar"><span class="jx-bar__fill"></span><span class="jx-bar__target" title="28–30% target"></span></div><span class="text-fine-print" style="color:var(--color-mushroom-900)">Target zone 28–30%</span>
+        <dl><dt>Gross profit per head</dt><dd data-o="gp"></dd><dt>Festive season GP</dt><dd data-o="gpt"></dd></dl><div data-o="verdict" style="margin-top:var(--space-3)"></div></div></div>
+      <div class="jx-mod__foot"><span>${S.menu ? `Using your ${S.menu.name} menu.` : 'Using estimates for a ' + T().noun + '.'}</span>${S.menu ? '' : '<button class="btn btn-secondary btn-sm" data-go="scan">Use my real menu instead</button>'}</div></div>`;
+    $$('input', host).forEach(r => r.addEventListener('input', () => { touch(); S[r.dataset.i] = +r.value; calcOut(); renderText(false); renderKit(); }));
+    calcOut(true);
+  }
+  function calcOut(setInputs) {
+    const host = $('#slot-calc'); if (!host.firstChild) return;
+    const v = { price: price(), foodcost: foodcost(), covers: covers() };
+    $$('input', host).forEach(r => { if (setInputs) r.value = v[r.dataset.i]; r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); });
+    const net = v.price / 1.2, pct = v.foodcost / net * 100;
+    const o = k => $(`[data-o="${k}"]`, host);
+    o('price').textContent = money(v.price); o('foodcost').textContent = money2(v.foodcost); o('covers').textContent = v.covers;
+    o('pct').textContent = pct.toFixed(1) + '%'; o('gp').textContent = money2(net - v.foodcost); o('gpt').textContent = money((net - v.foodcost) * v.covers * 11);
+    const fill = $('.jx-bar__fill', host); fill.style.width = Math.min(pct / 60 * 100, 100) + '%';
+    fill.style.background = pct <= 30 ? 'var(--color-success)' : 'var(--color-accessible-orange)';
+    o('verdict').innerHTML = pct <= 30 ? '<span class="jx-pill jx-pill--ok">On target</span>' : `<span class="jx-pill jx-pill--warn">${(pct - 30).toFixed(1)} pts above target</span>`;
+  }
+
+  /* ---------- Products (add to cart) ---------- */
+  function renderProds() {
+    $('#slot-prods').innerHTML = `<div class="jx-prods" data-cmp="ProductRow">${T().prods.map(k => { const p = P[k]; return `<div class="jx-prod" data-cmp="ProductTile">
+      <div class="jx-prod__img"><img src="${IMG}${p.img}" alt=""><span class="jx-tag">${p.why}</span></div>
+      <div class="jx-prod__body"><small>Knorr Professional</small><b>${p.name}</b><span class="text-body-xs" style="color:var(--color-mushroom-900)">${p.pack}</span>
+      <div class="jx-prod__foot"><span class="jx-prod__price">${money2(p.price)}</span><button class="jx-add" aria-label="Add ${p.name} to basket">+</button></div></div></div>`; }).join('')}</div>`;
+  }
+
+  /* ---------- Menu scan (inline) ---------- */
+  function scanHost() { return S.src === 'claude' ? $('#slot-scan-top') : $('#slot-scan'); }
+  function renderScan() {
+    const host = scanHost(); ['#slot-scan', '#slot-scan-top'].forEach(s => { const e = $(s); if (e && e !== host) e.innerHTML = ''; });
+    if (!host) return;
+    if (ui.scan === 'intro') {
+      host.innerHTML = `<div class="jx-mod jx-mod--ai" data-cmp="MenuScan" id="scan"><p class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">Optional · 30 seconds · no account needed</p>
+        <h3>Want this applied to your own menu?</h3><p>${S.src === 'instagram' ? 'Snap a photo of your menu.' : 'Snap or upload your menu.'} We’ll cost every dish, flag where margin leaks and rewrite this article around it.</p>
+        <div class="jx-scan__kind" role="group" aria-label="Menu type"><button data-kind="christmas" aria-pressed="${ui.kind === 'christmas'}">Christmas menu</button><button data-kind="regular" aria-pressed="${ui.kind === 'regular'}">Regular menu</button></div>
+        <div class="jx-scan__opts"><button class="btn btn-primary" data-act="scan-sample">${S.src === 'instagram' ? 'Snap your menu' : 'Upload or snap your menu'}</button>
+        <button class="btn btn-secondary" data-act="scan-sample">Try a sample menu</button>
+        <button class="jx-link" data-act="scan-draft">No Christmas menu yet? Draft one for me →</button></div></div>`;
+      $$('[data-kind]', host).forEach(b => b.addEventListener('click', () => { ui.kind = b.dataset.kind; renderScan(); }));
+      $$('[data-act="scan-sample"]', host).forEach(b => b.addEventListener('click', () => runScan(RED_LION)));
+      $('[data-act="scan-draft"]', host).addEventListener('click', () => runScan(draftMenu(T())));
+    }
+  }
+  async function runScan(menu) {
+    touch(); ui.scan = 'running';
+    const host = scanHost(); const lines = menu.dishes;
+    const steps = menu.draft ? ['Drafting a three-course festive menu', 'Costing at your local prices', 'Checking the margin on every dish', 'Rewriting this article for you']
+      : [`Reading ${lines.filter(l => l.d).length} dishes`, 'Recognising ingredients & methods', 'Costing at your local prices', 'Checking the margin on every dish', 'Rewriting this article for you'];
+    host.innerHTML = `<div class="jx-mod jx-mod--ai" data-cmp="MenuScan" id="scan"><p class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">${menu.draft ? 'Drafting your menu' : 'Reading your menu'}</p>
+      <div class="jx-scan__run"><div class="jx-doc"><div class="jx-doc__beam"></div><p class="jx-doc__name">${menu.name}</p><p class="jx-doc__sub">${ui.kind === 'regular' && !menu.draft ? 'Menu' : 'Christmas menu 2026'}</p>
+      ${lines.map(l => l.sec ? `<div class="jx-doc__sec">${l.sec}</div>` : `<div class="jx-doc__line"><span>${l.d}</span><span>${l.p.toFixed(2)}</span></div>`).join('')}</div>
+      <ul class="jx-steps">${steps.map(s => `<li><i></i>${s}</li>`).join('')}</ul></div></div>`;
+    host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const lis = $$('.jx-steps li', host), dl = $$('.jx-doc__line', host);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; i < lis.length; i++) {
+      lis[i].classList.add('is-active');
+      if (i === 0) for (const l of dl) { l.classList.add('is-hit'); await sleep(110); } else await sleep(650);
+      lis[i].classList.replace('is-active', 'is-done');
+    }
+    await sleep(300);
+    finishScan(menu);
+  }
+  function finishScan(menu) {
+    const dishes = menu.dishes.filter(d => d.d);
+    const avg = Math.round(dishes.reduce((s, d) => s + d.fc, 0) / dishes.length * 10) / 10;
+    S.menu = { name: menu.name, count: dishes.length, avgFc: avg, kind: ui.kind, draft: !!menu.draft,
+      fixes: dishes.filter(d => d.fix).map(d => ({ d: d.d, fc: d.fc, ...d.fix })) };
+    if (!S.biz && menu.biz) { S.biz = menu.biz; S.detected = true; }
+    if (!S.business && !menu.draft) S.business = menu.name;
+    S.price = menu.setPrice; S.foodcost = Math.round(menu.setPrice / 1.2 * avg / 100 * 100) / 100;
+    ui.scan = 'results';
+    const fixes = dishes.filter(d => d.fix);
+    const uplift = fixes.reduce((s, d) => s + d.fix.save, 0) / fixes.length * festive();
+    const host = scanHost();
+    host.innerHTML = `<div class="jx-mod jx-mod--ai jx-reveal" data-cmp="MenuCosting" id="scan">
+      <div class="jx-res__head"><div><p class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">${menu.draft ? 'Drafted for you · edit anything' : 'Read from your menu'}</p>
+      <h3>${menu.name} · ${ui.kind === 'regular' && !menu.draft ? 'menu' : 'Christmas menu'}</h3></div><span class="jx-tag">Article rewritten for this menu</span></div>
+      ${S.detected ? `<div class="jx-detect"><span>Looks like you run a <b>${T().noun}</b>.</span><button class="jx-chip" aria-pressed="true">Yes, that’s right</button><button class="jx-chip" data-act="change-biz">Change</button></div>` : ''}
+      ${S.covers == null ? `<div class="jx-detect"><span>Covers on Christmas Day?</span>${[['Under 50', 40], ['50–100', 80], ['100–200', 150], ['200+', 260]].map(c => `<button class="jx-chip" data-cov="${c[1]}">${c[0]}</button>`).join('')}</div>` : ''}
+      <table class="jx-table"><thead><tr><th>Dish</th><th class="num">Price</th><th class="num">Food cost</th><th></th></tr></thead><tbody>
+      ${dishes.map(d => `<tr><td>${d.d}</td><td class="num">${money2(d.p)}</td><td class="num">${d.fc}%</td><td class="num">${d.fc > 30 ? '<span class="jx-pill jx-pill--warn">Above target</span>' : '<span class="jx-pill jx-pill--ok">On target</span>'}</td></tr>`).join('')}</tbody></table>
+      <p class="text-overline" style="margin:var(--space-6) 0 0;color:var(--color-mushroom-900)">${fixes.length} fixes for the dishes above target</p>
+      ${fixes.map(d => `<div class="jx-fix"><img src="${IMG}${P[d.fix.k].img}" alt=""><div><b>${d.d}: ${d.fix.t}</b><span>Saves ${money2(d.fix.save)} a plate · food cost ${d.fc}% → ${d.fix.to}%</span></div><button class="btn btn-secondary btn-sm" data-cart="${d.fix.k}">Add to basket</button></div>`).join('')}
+      <div id="slot-swaps"></div>
+      <div class="jx-uplift"><b>+${money(uplift)}</b><span>extra margin over the festive season if you apply all ${fixes.length} fixes</span></div>
+      <div class="jx-mod__foot"><span>We’ve kept this on this device. Save it to get the costed menu as a PDF.</span><button class="btn btn-primary btn-sm" data-go="save">Save my costed menu</button></div></div>`;
+    $$('[data-cov]', host).forEach(b => b.addEventListener('click', () => { S.covers = +b.dataset.cov; update(); toast('Numbers updated for your covers'); }));
+    update(); toast(menu.draft ? 'Menu drafted and article rewritten' : 'Menu costed and article rewritten');
+  }
+
+  /* ---------- Recipes: one base / swaps / January, ranked + scaled for the reader ---------- */
+  const qty = (n, u) => u === 'pcs' ? `${Math.round(n)}` : n >= 1000 ? `${(n / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} ${u === 'ml' ? 'L' : 'kg'}` : `${Math.round(n)} ${u}`;
+  const rxFc = r => r.pc / (price() / 1.2 * SHARE[r.course]) * 100;
+  const fitPill = r => { const f = rxFc(r); return f <= 30 ? `<span class="jx-pill jx-pill--ok">${Math.round(f)}% food cost</span>` : `<span class="jx-pill jx-pill--warn">${Math.round(f)}% food cost</span>`; };
+  const packs = (k, perPlate, plates) => Math.max(1, Math.ceil(perPlate * plates / PACK[k]));
+  const picked = () => known() ? `your ${T().noun}${S.covers != null ? ` · ~${S.covers} covers` : ''}` : `a typical UK ${T().noun}`;
+  const heart = '<svg width="20" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  // Rank: suits this kitchen type first, then cheapest food cost at the reader's price
+  const rank = ids => ids.slice().sort((a, b) => (R[b].fit.includes(S.biz) - R[a].fit.includes(S.biz)) || (rxFc(R[a]) - rxFc(R[b])));
+  function card(id, i) {
+    const r = R[id], mine = i === 0 && S.biz && r.fit.includes(S.biz);
+    return `<div class="ufs-tile jx-rcard" data-cmp="RecipeTile">
+      <div class="ufs-tile__image"><div class="ufs-tile__image-media" style="background-image:url('${IMG}${r.img}')"></div>
+        <button class="ufs-tile__fav ${favs.has(id) ? 'is-active' : ''}" data-fav="${id}" aria-label="Save ${r.t} to your plan" aria-pressed="${favs.has(id)}">${heart}</button></div>
+      <span class="ufs-tile__badge">${mine ? 'Top pick' : r.ahead.startsWith('Sauce') ? 'Holds all service' : 'Prep ahead'}</span>
+      <div class="ufs-tile__content"><div class="ufs-tile__body">
+        <h3 class="ufs-tile__title"><button class="jx-rcard__open" data-rx="${id}">${r.t}</button></h3>
+        <div class="ufs-tile__meta"><span class="ufs-tile__meta-item">${r.course}</span><span class="ufs-tile__meta-sep">&middot;</span><span class="ufs-tile__meta-item">${r.mins} min</span><span class="ufs-tile__meta-sep">&middot;</span><span class="ufs-tile__meta-item">${r.diet}</span></div>
+        <div class="jx-rcard__fit jx-rx-fit"><b>${money2(r.pc)}</b> a plate ${fitPill(r)}</div>
+      </div></div></div>`;
+  }
+  let rxSig = '';
+  function renderRecipes() {
+    const fam = FAMILY[S.biz] || 'stock45', base = P[fam];
+    const ids = rank(Object.keys(R).filter(k => R[k].base === fam && !R[k].jan)).slice(0, 3);
+    const perPlate = ids.reduce((s, k) => s + R[k].use, 0) / ids.length, unit = R[ids[0]].ing.find(i => i[3])[2];
+    const one = $('#slot-recipes'), jan = $('#slot-january');
+    one.innerHTML = `<div class="jx-recipes" data-cmp="RecipeSet">
+      <div class="jx-recipes__head"><div><div class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">Recipes · picked for ${picked()}</div>
+        <h3>One base, three dishes</h3></div>${known() ? '<button class="jx-skip" data-go="tune">Change</button>' : '<button class="jx-skip" data-go="tune">Personalise</button>'}</div>
+      <div class="jx-base jx-rx-fit"><img src="${IMG}${base.img}" alt=""><div><b>${base.name}</b><span>Christmas Day at ~${covers()} covers: about <b>${qty(perPlate * covers(), unit)}</b> for all three dishes · ${packs(fam, perPlate, covers())} × ${base.pack.split(' ·')[0]}</span></div>
+        <button class="btn btn-secondary btn-sm" data-cart="${fam}" ${added.has(fam) ? 'disabled' : ''}>${added.has(fam) ? 'Added ✓' : 'Add to basket'}</button></div>
+      <div class="jx-recipes__grid">${ids.map(card).join('')}</div>
+      <div class="jx-recipes__note">Food cost is the dish’s share of your ${money(price())} set menu ex VAT: a main counts as half the menu price, a starter a quarter. Tap a recipe to scale it.</div></div>`;
+    const jids = rank(Object.keys(R).filter(k => R[k].jan));
+    jan.innerHTML = `<div class="jx-recipes jx-recipes--jan" data-cmp="RecipeSet">
+      <div class="jx-recipes__head"><div><div class="jx-mod__eyebrow text-overline"><img src="${ICON}chef-ai.svg" alt="">Veganuary · trial these on the quiet days</div>
+        <h3>Two January specials to test now</h3></div></div>
+      <div class="jx-recipes__grid jx-recipes__grid--2">${jids.map(card).join('')}</div>
+      <div class="jx-recipes__note jx-rx-fit">Trial on ~${Math.max(10, Math.round(covers() * 0.25))} covers a day between Christmas and New Year. Priced for a 28% food cost: ${jids.map(k => `${R[k].short} at <b>${money(Math.ceil(R[k].pc / 0.28 * 1.2))}</b>`).join(' · ')}.</div></div>`;
+    renderSwaps();
+    const sig = [S.biz, covers(), price()].join('|');
+    if (rxSig && sig !== rxSig) $$('.jx-rx-fit').forEach(e => { e.classList.add('is-tuned'); setTimeout(() => e.classList.remove('is-tuned'), 1400); });
+    rxSig = sig;
+  }
+  function renderSwaps() {
+    const host = $('#slot-swaps'); if (!host || !S.menu?.fixes) return;
+    const sw = S.menu.fixes.filter(f => SWAP[f.k]).slice(0, 3);
+    host.innerHTML = `<p class="text-overline" style="margin:var(--space-6) 0 var(--space-3);color:var(--color-mushroom-900)">Recipes for those dishes</p>
+      <div class="jx-swaps">${sw.map(f => { const r = R[SWAP[f.k]]; return `<button class="jx-swap" data-rx="${SWAP[f.k]}" data-cmp="RecipeSwap">
+        <img src="${IMG}${r.img}" alt=""><span><small>Instead of your ${f.d.split(',')[0].toLowerCase()} (${f.fc}%)</small><b>${r.t}</b><span class="jx-pill jx-pill--ok">${f.fc}% → ${f.to}% · saves ${money2(f.save)}</span></span></button>`; }).join('')}</div>`;
+  }
+
+  /* ---------- Recipe quick view (right drawer / bottom sheet on mobile) ---------- */
+  let rxPlates = 0, rxId = null, rxReturn = null;
+  function openRx(id, from) {
+    rxId = id; rxPlates = covers(); rxReturn = from || null; paintRx();
+    $('#jx-rx').classList.add('is-open'); $('#jx-rx-bg').classList.add('is-open'); $('#jx-rx').setAttribute('aria-hidden', 'false');
+    document.documentElement.style.overflow = 'hidden';
+    setTimeout(() => $('.jx-rx__close')?.focus(), 50);
+  }
+  function closeRx() {
+    const d = $('#jx-rx'); if (!d || !d.classList.contains('is-open')) return;
+    d.classList.remove('is-open'); $('#jx-rx-bg').classList.remove('is-open'); d.setAttribute('aria-hidden', 'true');
+    document.documentElement.style.overflow = ''; rxReturn?.focus?.();
+  }
+  function paintRx() {
+    const r = R[rxId], k = r.base, b = P[k], n = rxPlates;
+    const kn = r.ing.find(i => i[3]);
+    $('#jx-rx').innerHTML = `<div class="jx-rx__media" style="background-image:url('${IMG}${r.img}')"><button class="jx-rx__close" data-act="rx-close" aria-label="Close recipe">✕</button></div>
+      <div class="jx-rx__body">
+        <p class="jx-rx__why"><span>✦ Picked for ${picked()}</span><button class="jx-skip" data-go="tune">Change</button></p>
+        <h3 id="jx-rx-title">${r.t}</h3>
+        <div class="ufs-tile__meta"><span class="ufs-tile__meta-item">${r.course}</span><span class="ufs-tile__meta-sep">&middot;</span><span class="ufs-tile__meta-item">${r.mins} min</span><span class="ufs-tile__meta-sep">&middot;</span><span class="ufs-tile__meta-item">${r.diet}</span></div>
+        <dl class="jx-rx__stats"><div><dt>Cost a plate</dt><dd>${money2(r.pc)}</dd></div><div><dt>At your ${money(price())} menu</dt><dd>${fitPill(r)}</dd></div><div><dt>Make ahead</dt><dd>${r.ahead}</dd></div></dl>
+        <div class="jx-rx__scale"><b>Ingredients</b><div class="jx-rx__step" role="group" aria-label="Number of plates">
+          <button data-act="rx-minus" aria-label="Fewer plates">−</button><span aria-live="polite"><b>${n}</b> plates</span><button data-act="rx-plus" aria-label="More plates">+</button></div></div>
+        <ul class="jx-rx__ing">${r.ing.map(i => i[3] ? `<li class="is-knorr"><img src="${IMG}${P[i[3]].img}" alt=""><span>${i[0]}<small>${packs(i[3], i[1], n)} × ${P[i[3]].pack.split(' ·')[0]} · ${money2(P[i[3]].price)} each</small></span><b>${qty(i[1] * n, i[2])}</b></li>`
+          : `<li><span>${i[0]}</span><b>${qty(i[1] * n, i[2])}</b></li>`).join('')}</ul>
+        <p class="jx-rx__total">Ingredient cost for ${n} plates: <b>${money(r.pc * n)}</b></p>
+        <b class="jx-rx__h">Method</b>
+        <ol class="jx-rx__method">${r.steps.map(t => `<li>${t}</li>`).join('')}</ol>
+      </div>
+      <div class="jx-rx__foot">
+        <button class="btn btn-secondary btn-sm jx-rx__save ${favs.has(rxId) ? 'is-active' : ''}" data-fav="${rxId}" aria-pressed="${favs.has(rxId)}">${heart}${favs.has(rxId) ? 'Saved to plan' : 'Save to plan'}</button>
+        <button class="btn btn-primary btn-sm" data-cart="${k}" ${added.has(k) ? 'disabled' : ''}>${added.has(k) ? 'Added ✓' : `Add ${b.name.replace('Knorr ', '')}`}</button>
+        <a class="jx-link" href="../../../handover/v2/template-recipe-detail.html" target="_blank" rel="noopener">Full recipe ↗</a>
+      </div>`;
+  }
+  function toggleFav(id) {
+    const on = !favs.has(id); on ? favs.add(id) : favs.delete(id);
+    $$(`[data-fav="${id}"]`).forEach(b => { b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); const s = $('svg', b); s?.classList.remove('fav-pop'); void s?.offsetWidth; s?.classList.add('fav-pop'); });
+    if ($('#jx-rx').classList.contains('is-open')) paintRx();
+    if (!S.saved) renderSave();
+    toast(on ? `Saved to your Christmas plan · ${favs.size} recipe${favs.size > 1 ? 's' : ''}` : 'Removed from your plan');
+  }
+
+  /* ---------- Save plan (identity, then finish account later) ---------- */
+  function renderSave() {
+    const host = $('#slot-save');
+    if (S.saved) {
+      host.innerHTML = `<div class="jx-mod jx-mod--ai jx-reveal" data-cmp="PlanSaved"><p class="jx-mod__eyebrow text-overline">Saved</p><h3>Your Christmas plan is saved, ${S.first}</h3>
+        <p>We’ve sent it to ${S.contact}${S.newsletter ? ' and you’ll get festive ideas by email' : ''}. Finish your account to unlock webshop prices and order before the 18 December cut-off.</p>
+        <div class="jx-acct">${['Kitchen info', 'Contact details', 'Plan saved', 'Verify business', 'Set password'].map((s, i) => `<div class="${i < 3 ? 'is-done' : ''}">${s}</div>`).join('')}</div>
+        <div class="jx-scan__opts"><button class="btn btn-primary" data-act="finish">Finish my account · 2 min</button><button class="btn btn-ghost" data-act="later">Later</button></div></div>`;
+      return;
+    }
+    const nl = SOURCES[S.src].known && !SOURCES[S.src].knownOff;
+    const inc = ['Personalised article', S.menu ? `Costed menu · ${S.menu.count} dishes` : null, S.menu ? 'Margin fixes' : null, 'Festive prep list', S.biz ? `${T().label} benchmarks` : null, favs.size ? `${favs.size} saved recipe${favs.size > 1 ? 's' : ''}` : null].filter(Boolean);
+    host.innerHTML = `<div class="jx-mod" data-cmp="SavePlan" id="save"><p class="jx-mod__eyebrow text-overline">Keep it</p><h3>Save your Christmas plan</h3>
+      <p>We’ll email it as a PDF and remind you before the order cut-off on 18 December. No password needed now.</p>
+      <div class="jx-plan-sum">${inc.map(i => `<span class="jx-pill jx-pill--ok">✓ ${i}</span>`).join('')}</div>
+      <form id="save-form" novalidate>
+      ${nl ? `<p class="text-body-sm" style="margin:0 0 var(--space-4)">Saving to <b>${S.contact}</b> · <button type="button" class="jx-skip" data-act="not-me">Not you?</button></p>` : `<div class="jx-save__grid">
+        <div class="jx-input"><label for="f-first">First name</label><input id="f-first" autocomplete="given-name" value="${S.first || ''}"></div>
+        <div class="jx-input"><label for="f-last">Last name</label><input id="f-last" autocomplete="family-name" value="${S.last || ''}"></div>
+        <div class="jx-input jx-input--full"><label for="f-contact" style="display:flex">${ui.contactMode === 'email' ? 'Email' : 'Mobile number'}<span class="jx-contact"><button type="button" data-cm="email" aria-pressed="${ui.contactMode === 'email'}">Email</button><button type="button" data-cm="mobile" aria-pressed="${ui.contactMode === 'mobile'}">Mobile</button></span></label><input id="f-contact" type="${ui.contactMode === 'email' ? 'email' : 'tel'}" autocomplete="${ui.contactMode === 'email' ? 'email' : 'tel'}" placeholder="${ui.contactMode === 'email' ? 'you@yourkitchen.co.uk' : '07700 900123'}"></div></div>`}
+      <div class="jx-save__grid"><div class="jx-input jx-input--full"><label for="f-biz">Business name</label><input id="f-biz" autocomplete="organization" value="${S.business || ''}" placeholder="e.g. The Copper Pot"></div></div>
+      ${nl ? '' : `<label class="jx-check"><input type="checkbox" id="f-nl"><span>Send me festive ideas, recipes and offers by email. Unsubscribe any time.</span></label>`}
+      <button class="btn btn-primary" type="submit">Save my plan</button><p class="jx-fine" id="f-err"></p>
+      <p class="jx-fine">We use your details to send your plan and, if you choose, our newsletter. Our sales team may get in touch about your account. See our privacy notice.</p></form></div>`;
+    $$('[data-cm]', host).forEach(b => b.addEventListener('click', () => { ui.contactMode = b.dataset.cm; renderSave(); }));
+    $('#save-form').addEventListener('submit', e => {
+      e.preventDefault(); touch();
+      if (!nl) {
+        const f = $('#f-first').value.trim(), c = $('#f-contact').value.trim();
+        if (!f || !c) { $('#f-err').textContent = 'Add your first name and an email or mobile so we can send your plan.'; return; }
+        S.first = f; S.last = $('#f-last').value.trim(); S.contact = c; S.newsletter = $('#f-nl').checked;
+      }
+      S.business = $('#f-biz').value.trim() || S.business; S.saved = true; update(); toast('Plan saved');
+    });
+  }
+
+  /* ---------- "Your kitchen" rail + mobile sheet ---------- */
+  function rows() {
+    const r = [];
+    r.push({ k: 'loc', l: 'Location', v: S.locHidden ? 'Hidden' : `${S.loc}, UK`, src: 'Detected', x: !S.locHidden });
+    r.push({ k: 'biz', l: 'Kitchen type', v: S.biz ? T().label : null, src: S.detected ? 'From menu' : 'You told us', go: 'tune' });
+    r.push({ k: 'covers', l: 'Christmas Day covers', v: S.covers != null ? `~${S.covers}` : null, src: 'You told us', go: 'tune' });
+    r.push({ k: 'menu', l: 'Menu', v: S.menu ? `${S.menu.count} dishes costed` : null, src: S.menu?.draft ? 'Drafted' : 'Scanned', go: 'scan' });
+    r.push({ k: 'details', l: 'Your details', v: S.first ? `${S.first} ${S.last || ''}`.trim() : null, src: S.saved ? 'Saved' : 'Subscriber', go: 'save' });
+    return r;
+  }
+  const pct = () => Math.round(rows().filter(r => r.v && r.v !== 'Hidden').length / rows().length * 100);
+  let ringN = 0;
+  const ring = (size, label) => { const c = 2 * Math.PI * 18, id = 'jxAI' + (++ringN); return `<svg class="jx-ring" viewBox="0 0 44 44" style="width:${size}px;height:${size}px"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5A00"/><stop offset="1" stop-color="#D536B0"/></linearGradient></defs><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" stroke="url(#${id})" stroke-dasharray="${c}" stroke-dashoffset="${c - c * pct() / 100}"/>${label ? `<text class="pct" x="22" y="22">${pct()}%</text>` : ''}</svg>`; };
+  let lastRows = '';
+  function kitHTML() {
+    const rs = rows();
+    return `<div class="jx-kit__head">${ring(44, true)}<div><b>Personalised recommendations</b><span>Based on your business information</span></div></div>
+      <ul class="jx-kit__rows">${rs.map(r => `<li class="jx-kit__row" data-row="${r.k}"><div>${r.l}<small>${r.v ? `<span class="src">${r.src}</span>` : 'Not shared yet'}</small></div>
+        <div>${r.v ? `<span class="v">${r.v}</span>${r.x ? `<button class="jx-kit__x" data-act="hide-loc" aria-label="Hide location">✕</button>` : ''}` : `<button class="jx-kit__add" data-go="${r.go}">Add</button>`}</div></li>`).join('')}</ul>
+      <p class="jx-kit__why">We use this only to tailor what you read and to show relevant products. Nothing is shared until you save your plan. <button class="jx-skip" data-act="reset">Clear all</button></p>`;
+  }
+  function renderKit() {
+    const sig = JSON.stringify(rows().map(r => r.v));
+    const prev = lastRows ? JSON.parse(lastRows) : [];
+    $('#jx-kit').innerHTML = kitHTML();
+    $('#jx-sheet').innerHTML = `<div style="width:40px;height:4px;border-radius:9px;background:var(--color-mushroom-300);margin:0 auto var(--space-5)"></div>` + kitHTML();
+    $('#jx-kitbar').innerHTML = `${ring(32)}<b>Your kitchen</b><span>${pct()}% personalised ›</span>`;
+    rows().forEach((r, i) => { if (prev.length && r.v && r.v !== prev[i]) $$(`[data-row="${r.k}"]`).forEach(e => e.classList.add('is-new')); });
+    lastRows = sig;
+  }
+
+  /* ---------- Ask pill: quiet, last resort, context-aware nudges ---------- */
+  function renderAsk(open = false, answer = '') {
+    const host = $('#jx-ask');
+    const qs = [
+      ['How much turkey per person?', `Allow 350–400 g of raw, bone-in turkey per person (about 150 g cooked meat). For ${covers()} covers, order roughly <b>${Math.round(covers() * 0.38)} kg</b>.`],
+      ['What should my set menu cost to make?', `Aim for a 28–30% food cost. At ${money(price())} a head that’s <b>${money2(price() / 1.2 * 0.29)}</b> per plate. <button class="jx-link" data-go="calc">Open the calculator ↓</button>`],
+      ['Can you cost my menu?', `Yes, it takes about 30 seconds and you don’t need an account. <button class="jx-link" data-go="scan-run">Cost my menu ↓</button>`],
+    ];
+    host.innerHTML = `${open ? `<div class="jx-ask__panel" role="dialog" aria-label="Ask about this article"><h4>Ask about this article</h4><p>Quick answers, using what you’ve told us about your kitchen.</p>
+      ${qs.map((q, i) => `<button class="jx-ask__q" data-q="${i}">${q[0]}<span aria-hidden="true">›</span></button>`).join('')}
+      ${answer ? `<div class="jx-ask__a">${answer}</div>` : ''}
+      <form class="jx-ask__input"><input placeholder="Ask something else…" aria-label="Ask a question"><button class="btn btn-primary btn-sm" type="submit">Ask</button></form></div>` : ''}
+      <button class="jx-ask__pill" aria-expanded="${open}"><span class="av"><img src="${ICON}chef-ai.svg" alt=""></span>${open ? 'Close' : 'Ask'}</button>`;
+    $('.jx-ask__pill', host).addEventListener('click', () => renderAsk(!open));
+    $$('[data-q]', host).forEach(b => b.addEventListener('click', () => renderAsk(true, qs[+b.dataset.q][1])));
+    const f = $('form', host); if (f) f.addEventListener('submit', e => { e.preventDefault(); const t = $('input', f).value; const k = /turkey|portion/i.test(t) ? 0 : /scan|menu|cost/i.test(t) ? 2 : 1; renderAsk(true, qs[k][1]); });
+  }
+  function nudge(text, sub) {
+    if (ui.nudged) return; ui.nudged = true;
+    const host = $('#jx-ask'); if ($('.jx-ask__panel', host)) return;
+    const n = document.createElement('div'); n.className = 'jx-ask__nudge'; n.innerHTML = `${text}<small>${sub}</small>`;
+    n.addEventListener('click', () => renderAsk(true)); host.prepend(n);
+    setTimeout(() => n.remove(), 8000);
+  }
+
+  /* ---------- Shared ---------- */
+  function update() { renderText(); renderTune(); renderCalc(); renderProds(); renderScan(); renderSave(); renderKit(); setCart(); }
+  function touch() { ui.interacted = true; }
+  function toast(t) { const el = $('#jx-toast'); el.textContent = t; el.classList.add('is-on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('is-on'), 2400); }
+  function setCart() { $$('.ufs-nav__badge').forEach(b => { b.textContent = cart; b.style.display = cart ? '' : 'none'; }); }
+  function go(target) {
+    closeSheet(); closeRx();
+    const map = { calc: '#slot-calc', scan: () => scanHost(), save: '#slot-save', tune: () => (S.src === 'newsletter' ? $('#welcome') : $(S.src === 'instagram' ? '#slot-tune-top' : '#slot-tune')), s1: '#s1' };
+    if (target === 'scan-run') { const h = scanHost(); h.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (ui.scan === 'intro') setTimeout(() => runScan(RED_LION), 500); return; }
+    if (target === 'tune' && ui.tuneSkipped) { ui.tuneSkipped = false; renderTune(); }
+    const m = map[target]; const el = typeof m === 'function' ? m() : $(m);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: target === 's1' ? 'start' : 'center' });
+  }
+  function popNum(btn) {
+    $$('.jx-pop').forEach(p => p.remove());
+    const k = btn.dataset.k, r = btn.getBoundingClientRect();
+    const pop = document.createElement('div'); pop.className = 'jx-pop';
+    pop.style.left = Math.min(window.scrollX + r.left, window.scrollX + innerWidth - 300) + 'px'; pop.style.top = (window.scrollY + r.bottom + 8) + 'px';
+    // Tappable numbers open a live slider; the article rewrites as you drag
+    const cfg = {
+      covers: { intro: 'This article assumes a typical kitchen. Slide to your own covers:', label: 'Covers on Christmas Day', min: 10, max: 400, step: 5, v: covers(), fmt: n => n, lo: '10', hi: '400+', toast: 'Article updated with your covers' },
+      price:  { intro: 'Slide to your own set menu price:', label: 'Set menu price per head', min: 15, max: 90, step: 1, v: price(), fmt: n => money(n), lo: '£15', hi: '£90', toast: 'Article updated with your price' },
+    }[k];
+    const v0 = Math.min(cfg.max, Math.max(cfg.min, cfg.v));
+    pop.innerHTML = `<p>${cfg.intro}</p>
+      <div class="jx-field jx-pop__field"><label for="pop-in">${cfg.label} <b data-o="pop">${cfg.fmt(v0)}</b></label>
+      <input id="pop-in" class="jx-range" type="range" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${v0}">
+      <div class="jx-pop__scale"><span>${cfg.lo}</span><span>${cfg.hi}</span></div></div>`;
+    document.body.appendChild(pop);
+    const rg = $('input', pop), out = $('[data-o="pop"]', pop);
+    const paint = () => rg.style.setProperty('--p', ((rg.value - rg.min) / (rg.max - rg.min) * 100) + '%');
+    paint(); rg.focus();
+    rg.addEventListener('input', () => { S[k] = +rg.value; out.textContent = cfg.fmt(+rg.value); paint(); touch(); renderText(false); });
+    rg.addEventListener('change', () => { update(); toast(cfg.toast); });
+    rg.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') pop.remove(); });
+  }
+  const sheet = () => $('#jx-sheet');
+  function openSheet() { sheet().classList.add('is-open'); $('#jx-sheet-bg').classList.add('is-open'); }
+  function closeSheet() { sheet().classList.remove('is-open'); $('#jx-sheet-bg').classList.remove('is-open'); }
+
+  // global delegation
+  document.addEventListener('click', e => {
+    const fv = e.target.closest('[data-fav]'); if (fv) { e.preventDefault(); e.stopPropagation(); return toggleFav(fv.dataset.fav); }
+    const rx = e.target.closest('[data-rx]'); if (rx) { touch(); return openRx(rx.dataset.rx, rx); }
+    const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); return go(g.dataset.go); }
+    const n = e.target.closest('.jx-num:not(.jx-num--sample)'); if (n) return popNum(n);
+    if (!e.target.closest('.jx-pop')) $$('.jx-pop').forEach(p => p.remove());
+    const a = e.target.closest('[data-act]'); if (a) {
+      const act = a.dataset.act;
+      if (act === 'rx-close') return closeRx();
+      if (act === 'rx-minus' || act === 'rx-plus') { rxPlates = Math.max(10, Math.min(1000, rxPlates + (act === 'rx-plus' ? 10 : -10))); return paintRx(); }
+      if (act === 'skip') { ui.tuneSkipped = true; renderTune(); }
+      if (act === 'unskip') { ui.tuneSkipped = false; renderTune(); }
+      if (act === 'change-biz') { S.biz = null; S.detected = false; S.covers = null; update(); go('tune'); }
+      if (act === 'hide-loc') { S.locHidden = true; renderKit(); toast('Location hidden'); }
+      if (act === 'reset') { setSource(S.src); toast('Cleared. Nothing about you is stored.'); }
+      if (act === 'finish') toast('Next step: business verification & password (next prototype)');
+      if (act === 'later') toast('No problem. Your plan stays saved.');
+      if (act === 'not-me') { SOURCES[S.src].knownOff = true; S.first = S.last = S.contact = null; renderSave(); }
+      return;
+    }
+    const add = e.target.closest('.jx-add, [data-cart]'); if (add) {
+      if (add.classList.contains('is-added')) return;
+      if (add.disabled) return;
+      cart++; setCart(); add.classList.add('is-added'); if (add.classList.contains('jx-add')) add.textContent = '✓'; else add.textContent = 'Added ✓';
+      if (add.dataset.cart) { added.add(add.dataset.cart); if ($('#jx-rx').classList.contains('is-open')) paintRx(); }
+      renderText(false); toast('Added to basket');
+    }
+  });
+  $('#jx-kitbar').addEventListener('click', openSheet);
+  $('#jx-sheet-bg').addEventListener('click', closeSheet);
+  $('#jx-rx-bg').addEventListener('click', closeRx);
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeRx(); });
+  const tip = $('#chef-tip-toggle');
+  tip.addEventListener('click', () => { const t = $('#chef-tip'); const on = !t.classList.contains('is-expanded'); t.classList.toggle('is-expanded', on); tip.textContent = on ? 'Read less' : 'Read more'; tip.setAttribute('aria-expanded', on); });
+
+  /* ---------- Interactive numbers: Overlap hero + Nudge variant (fixed; body[data-num="nudge"] set in build.py) ---------- */
+  // Nudge: starts once the first number scrolls into view; gone for good once any number is used
+  new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { document.body.classList.add('jx-nudge-on'); io.disconnect(); } }, { rootMargin: '0px 0px -20% 0px' }).observe($('#t-intro1'));
+  document.addEventListener('click', e => { if (e.target.closest('.jx-num:not(.jx-num--sample)')) document.body.classList.add('jx-num-used'); }, true);
+
+  /* ---------- Share rail: copy link ---------- */
+  $('#jx-share-copy').addEventListener('click', () => { navigator.clipboard?.writeText(location.href.split('#')[0]).catch(() => {}); toast('Link copied'); });
+  $$('.jx-share a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toast('Sharing opens in the live site'); }));
+
+  /* ---------- Reading progress, TOC, behaviour-based nudges ---------- */
+  const tocLinks = $$('.jx-toc a');
+  addEventListener('scroll', () => {
+    const a = $('#article'), r = a.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (r.height + innerHeight * 0.2)));
+    $('#jx-progress').style.width = (p * 100) + '%';
+    let cur = null; tocLinks.forEach(l => { const s = $(l.getAttribute('href')); if (s && s.getBoundingClientRect().top < innerHeight * 0.35) cur = l; });
+    tocLinks.forEach(l => l.classList.toggle('is-on', l === cur));
+    if (p > 0.92 && !S.menu && !S.saved) nudge('Not sure where to start? I can cost one dish for you.', 'Tap to ask · 30 seconds');
+  }, { passive: true });
+  let idle; const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => {
+    const c = $('#slot-calc').getBoundingClientRect();
+    if (c.top < innerHeight && c.bottom > 0) nudge('Want help picking your set menu price?', 'Tap to ask');
+  }, 20000); };
+  ['scroll', 'mousemove', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, resetIdle, { passive: true }));
+
+  /* ---------- Visit setup (arrived from Google) ---------- */
+  function setSource(src) {
+    fresh(src); cart = 0; favs.clear(); added.clear(); closeRx();
+    renderSource(); $$('.jx-p').forEach(e => e.innerHTML = ''); update(); renderAsk();
+    scrollTo({ top: 0 });
+  }
+  // Deep links for presenting / QA: ?biz=pub&covers=80&scan=sample|draft&saved=1&at=scan&rx=turkey
+  const q = new URLSearchParams(location.search);
+  setSource('google');
+  if (TYPES[q.get('biz')]) S.biz = q.get('biz');
+  if (+q.get('covers')) S.covers = +q.get('covers');
+  if (q.get('biz') || q.get('covers')) update();
+  if (q.get('scan') === 'sample') finishScan(RED_LION);
+  if (q.get('scan') === 'draft') finishScan(draftMenu(T()));
+  if (q.get('saved')) { S.first = S.first || 'Alex'; S.last = S.last || 'Morgan'; S.contact = S.contact || 'alex@theredlion.co.uk'; S.saved = true; update(); }
+  if (q.get('at')) setTimeout(() => go(q.get('at')), 300);
+  if (R[q.get('rx')]) setTimeout(() => openRx(q.get('rx')), 400);
+})();
