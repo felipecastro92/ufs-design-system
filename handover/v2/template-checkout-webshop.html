@@ -2706,6 +2706,48 @@
     .co-lines .x-cart-name { flex: 1 1 100%; }
     .co-lines .x-cart-price { align-items: flex-end; text-align: right; }
     .co-lines .x-cart-remove { top: var(--space-6); bottom: auto; }
+    /* Free gift — unlocked by the points this order earns. Sits between the cart lines and the
+       card footer, outside the re-rendered list so the bar can animate. */
+    .ufs-free-gift {
+      --color-success-text: #527719;
+      display: flex; align-items: flex-start; gap: var(--space-4);
+      margin-inline: calc(var(--space-6) * -1); padding: var(--space-6);
+      border-block: 1px solid var(--color-mushroom-300); background: var(--color-salt);
+      transition: background-color 0.3s ease;
+    }
+    .ufs-free-gift[hidden] { display: none; }
+    .ufs-free-gift:not([hidden]) ~ .co-cart-ft { border-top: none; }   /* the row's own full-width line replaces it */
+    .ufs-free-gift.is-unlocked { background: color-mix(in srgb, var(--color-success) 12%, var(--color-salt)); }
+    .ufs-free-gift__img { width: 100px; height: 100px; flex-shrink: 0; border-radius: var(--radius-xs); background: #fff center / contain no-repeat; }
+    .ufs-free-gift__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding-inline-end: var(--space-10); color: var(--color-brand-dark); }
+    .ufs-free-gift__hd { display: flex; justify-content: space-between; gap: var(--space-4); }
+    .ufs-free-gift__tag { margin: 0; font-size: var(--text-body-xs-size); font-weight: 600; line-height: 1.5; color: var(--color-accessible-orange); }
+    .ufs-free-gift.is-unlocked .ufs-free-gift__tag { color: var(--color-success-text); }
+    .ufs-free-gift__name { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: 1.5; }
+    .ufs-free-gift__price { flex-shrink: 0; display: flex; flex-direction: column; text-align: end; font-size: var(--text-body-xs-size); line-height: 1.5; }
+    .ufs-free-gift__price[hidden] { display: none; }
+    .ufs-free-gift__price b { font-size: var(--text-body-size); font-weight: 600; color: var(--color-success-text); }
+    .ufs-free-gift__msg { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-body-sm-size); line-height: 1.5; }
+    .ufs-free-gift__msg svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: var(--color-success-text); }
+    .ufs-free-gift__progress { display: flex; align-items: center; gap: var(--space-3); }
+    .ufs-free-gift__track { flex: 1; height: var(--space-2); border-radius: var(--radius-full); background: var(--color-mushroom-300); overflow: hidden; }
+    .ufs-free-gift__fill { width: 0; height: 100%; border-radius: inherit; background: var(--color-brand-primary); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
+    .ufs-free-gift.is-unlocked .ufs-free-gift__fill { background: var(--color-success-text); }
+    .ufs-free-gift .x-points { position: static; flex-shrink: 0; font-size: var(--text-body-xs-size); white-space: nowrap; }
+    .ufs-free-gift.is-celebrating .ufs-free-gift__msg svg { animation: ufs-free-gift-pop 0.3s ease; }
+    .ufs-free-gift.is-celebrating .ufs-free-gift__msg polyline { stroke-dasharray: 16; stroke-dashoffset: 16; animation: ufs-free-gift-draw 0.35s ease-out 0.15s forwards; }
+    @keyframes ufs-free-gift-pop { from { opacity: 0; transform: scale(0.6); } }
+    @keyframes ufs-free-gift-draw { to { stroke-dashoffset: 0; } }
+    @media (max-width: 768px) {
+      .ufs-free-gift { margin-inline: calc(var(--space-4) * -1); padding: var(--space-6) var(--space-4); }
+      .ufs-free-gift__img { width: 72px; height: 72px; }
+      .ufs-free-gift__body { padding-inline-end: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ufs-free-gift, .ufs-free-gift__fill { transition: none; }
+      .ufs-free-gift.is-celebrating .ufs-free-gift__msg svg { animation: none; }
+      .ufs-free-gift.is-celebrating .ufs-free-gift__msg polyline { animation: none; stroke-dashoffset: 0; }
+    }
     .co-back-link { display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start; font-size: var(--text-btn-size); font-weight: var(--text-btn-w); color: var(--color-accessible-orange); text-decoration: none; }
     .co-back-link svg { width: 12px; height: 12px; }
     .co-back-link:hover { text-decoration: underline; text-underline-offset: 2px; }
@@ -3635,6 +3677,25 @@
           <div class="co-main">
             <div class="co-card co-card--flush x-cart">
               <div class="co-lines" id="co-lines"></div>
+              <section class="ufs-free-gift" id="free-gift" aria-labelledby="free-gift-name" hidden>
+                <div class="ufs-free-gift__img" id="free-gift-img" aria-hidden="true"></div>
+                <div class="ufs-free-gift__body">
+                  <div class="ufs-free-gift__hd">
+                    <div>
+                      <p class="ufs-free-gift__tag">Free gift</p>
+                      <h2 class="ufs-free-gift__name" id="free-gift-name"></h2>
+                    </div>
+                    <p class="ufs-free-gift__price" id="free-gift-price" hidden><b>Free</b><span>Qty 1</span></p>
+                  </div>
+                  <p class="ufs-free-gift__msg" id="free-gift-msg"></p>
+                  <div class="ufs-free-gift__progress">
+                    <div class="ufs-free-gift__track" id="free-gift-track" role="progressbar" aria-label="Points towards your free gift" aria-valuemin="0"><div class="ufs-free-gift__fill" id="free-gift-fill"></div></div>
+                    <span class="x-points" id="pts-gift" aria-hidden="true"><svg viewBox="0 0 45 45" aria-hidden="true"><path d="M22 8C30.2843 8 37 14.7157 37 23C37 31.2843 30.2843 38 22 38C13.7157 38 7 31.2843 7 23C7 14.7157 13.7157 8 22 8ZM22 12C15.9249 12 11 16.9249 11 23C11 29.0751 15.9249 34 22 34C28.0751 34 33 29.0751 33 23C33 16.9249 28.0751 12 22 12Z"/><circle cx="22" cy="23" r="8.5"/></svg><span><span class="x-points-val" id="pts-val-gift" data-to="0">0</span> / <span id="free-gift-goal"></span></span></span>
+                  </div>
+                </div>
+              </section>
+              <!-- Outside the row, so it is announced even as the row changes -->
+              <p class="sr-only" id="free-gift-live" role="status"></p>
               <div class="co-cart-ft" id="co-cart-ft">
                 <button type="button" class="btn btn-ghost btn-sm co-fav-all" id="co-fav-all" aria-haspopup="dialog" aria-controls="fav-list-panel" onclick="openFavAll()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.3791 3.6C9.60313 3.60007 10.7701 4.0008 11.7336 4.74062L11.923 4.89297L12.0031 4.96328L12.0822 4.89492C12.9523 4.16561 14.0086 3.7266 15.132 3.62832L15.3742 3.6127L15.6174 3.60781C17.1105 3.60781 18.5128 4.20128 19.5676 5.27969C20.6201 6.35594 21.2003 7.78851 21.2004 9.31094C21.1967 10.7454 20.6784 12.1019 19.7355 13.1537L19.5646 13.3363L13.1154 19.9311C12.8248 20.2282 12.4197 20.3998 12.007 20.3998C11.6368 20.3998 11.2817 20.2671 11.0012 20.0268L10.8996 19.9311L4.43574 13.3256C3.38221 12.2483 2.80003 10.8156 2.8 9.29922C2.8 7.77774 3.37971 6.34478 4.43281 5.26797C5.48799 4.19314 6.89044 3.6 8.3791 3.6Z"/></svg>Add all products to favourites
@@ -5838,6 +5899,46 @@
         '<span class="co-sum-item-body">' + esc(r.p.name) + '<small>' + r.q + ' × ' + (r.label || 'Single item') + '</small></span><b>' + money(r.price) + '</b></div>';
     }
 
+    /* ── Free gift: one gift, unlocked by the points this order earns (never the saved
+       balance, and no points are spent). Vouchers don't change points, so they don't
+       change progress. Set GIFT to null when no campaign is running. ── */
+    var GIFT = { name: 'Hand Blender', img: 'tiles/gift-hand-blender.png', points: 5000 };
+    var giftWas = null;                         // last state shown: null until the first render
+    function giftUnlocked(t) { return !!GIFT && t.rows.length > 0 && t.pts >= GIFT.points; }
+    function giftItemHTML(t) {                  // line in the summaries, review and confirmation; not in the item count or total
+      if (!giftUnlocked(t)) return '';
+      return '<div class="co-sum-item"><span class="co-sum-thumb" style="background-image:url(\'' + IMG + GIFT.img + '\')" aria-hidden="true"><span class="co-sum-q">1</span></span>' +
+        '<span class="co-sum-item-body">' + esc(GIFT.name) + '<small>1 × Free gift</small></span><b>Free</b></div>';
+    }
+    function renderFreeGift(animate) {
+      var t = totals(), box = $('free-gift'), on = giftUnlocked(t);
+      box.hidden = !GIFT || !t.rows.length;
+      if (box.hidden) { giftWas = null; $('free-gift-live').textContent = ''; return; }
+      var left = GIFT.points - t.pts, unit = left === 1 ? ' more point' : ' more points';
+      box.classList.toggle('is-unlocked', on);
+      box.classList.toggle('is-celebrating', on && (giftWas === false || (giftWas && box.classList.contains('is-celebrating'))));
+      $('free-gift-img').style.backgroundImage = "url('" + IMG + GIFT.img + "')";
+      $('free-gift-name').textContent = GIFT.name;
+      $('free-gift-price').hidden = !on;
+      if (!on || giftWas !== true) {             // already unlocked: leave the message, so the check doesn't replay
+        $('free-gift-msg').innerHTML = on ? ICON_CHECK + '<span>You\'ve earned a free ' + esc(GIFT.name) + '</span>'
+          : '<span>Earn <b>' + fmt(left) + '</b>' + unit + ' with this order to get it free</span>';
+      }
+      $('free-gift-fill').style.width = Math.min(100, t.pts / GIFT.points * 100) + '%';
+      var track = $('free-gift-track');
+      track.setAttribute('aria-valuemax', GIFT.points);
+      track.setAttribute('aria-valuenow', Math.min(t.pts, GIFT.points));
+      track.setAttribute('aria-valuetext', fmt(t.pts) + ' of ' + fmt(GIFT.points) + ' points');
+      $('free-gift-goal').textContent = fmt(GIFT.points);
+      animatePoints('gift', t.pts, animate);
+      // Announce only when the state flips, not on every quantity change
+      if (giftWas !== null && giftWas !== on) {
+        $('free-gift-live').textContent = on ? 'You\'ve earned a free ' + GIFT.name + '. It has been added to your order.'
+          : 'Free ' + GIFT.name + ' removed. Earn ' + fmt(left) + unit + ' to get it.';
+      }
+      giftWas = on;
+    }
+
     function renderCart(animate) {
       var t = totals(), list = $('co-lines');
       var a = document.activeElement, key = a && list.contains(a) ? a.getAttribute('data-key') : null;
@@ -5852,6 +5953,7 @@
           || list.querySelector('.x-cart-remove') || $('co-cart-title');
         el.focus({ preventScroll: true });
       }
+      renderFreeGift(animate);
       renderSummaries(animate);
       renderBadge();
     }
@@ -5863,7 +5965,7 @@
         var withItems = !box.closest('#step-cart');
         box.innerHTML =
           '<h2 class="co-h3">Order summary</h2>' +
-          (withItems ? '<div class="co-sum-items">' + t.rows.map(itemHTML).join('') + '</div>' : '') +
+          (withItems ? '<div class="co-sum-items">' + t.rows.map(itemHTML).join('') + giftItemHTML(t) + '</div>' : '') +
           '<div class="co-sum-row"><span>Subtotal (' + t.count + (t.count === 1 ? ' item' : ' items') + ')</span><span>' + money(t.sub) + '</span></div>' +
           discRowsHTML(t, 'co-sum-row') +
           '<div class="co-sum-row"><span>Delivery</span><span>Agreed with ' + esc(tp.name) + '</span></div>' +
@@ -5881,7 +5983,9 @@
           return '<div class="ufs-checkout-summary-item"><div class="ufs-checkout-summary-item-thumb" style="background-image:url(\'' + IMG + r.p.img + '\')"><span class="ufs-checkout-summary-item-qty">' + r.q + '</span></div>' +
             '<div class="ufs-checkout-summary-item-body"><div class="ufs-checkout-summary-item-title">' + esc(r.p.name) + '</div><div class="ufs-checkout-summary-item-variant">' + (r.label || 'Single item') + '</div></div>' +
             '<div class="ufs-checkout-summary-item-price">' + money(r.price) + '</div></div>';
-        }).join('') + '</div>' +
+        }).join('') + (giftUnlocked(t) ? '<div class="ufs-checkout-summary-item"><div class="ufs-checkout-summary-item-thumb" style="background-image:url(\'' + IMG + GIFT.img + '\')"><span class="ufs-checkout-summary-item-qty">1</span></div>' +
+            '<div class="ufs-checkout-summary-item-body"><div class="ufs-checkout-summary-item-title">' + esc(GIFT.name) + '</div><div class="ufs-checkout-summary-item-variant">Free gift</div></div>' +
+            '<div class="ufs-checkout-summary-item-price">Free</div></div>' : '') + '</div>' +
         '<div class="ufs-checkout-summary-totals">' +
           '<div class="ufs-checkout-summary-row"><span>Subtotal</span><span>' + money(t.sub) + '</span></div>' +
           discRowsHTML(t, 'ufs-checkout-summary-row') +
@@ -6438,7 +6542,7 @@
       var t = totals();
       $('co-review').innerHTML = detailCards(true);
       $('co-review-n').textContent = '(' + t.count + ')';
-      $('co-review-items').innerHTML = t.rows.map(itemHTML).join('');
+      $('co-review-items').innerHTML = t.rows.map(itemHTML).join('') + giftItemHTML(t);
       renderDist();
     }
     function confirmOrder(e) {
@@ -6452,7 +6556,7 @@
       setTimeout(function () {
         var t = totals();
         co.order = { no: 'UFS-' + new Date().getFullYear() + '-' + (100000 + Math.floor(Math.random() * 900000)), count: t.count, total: t.total, disc: t.disc.total, pts: t.pts,
-                     itemsHTML: t.rows.map(itemHTML).join(''), totalsHTML: totalsHTML(t), detailsHTML: detailCards(false),
+                     itemsHTML: t.rows.map(itemHTML).join('') + giftItemHTML(t), totalsHTML: totalsHTML(t), detailsHTML: detailCards(false),
                      when: whenLabel(), name: $('f-first').value.trim(), email: $('f-email').value.trim() };
         cart = {}; store(WEBSHOP_CART_KEY, cart);   // order placed: the shared cart empties
         appliedCodes = []; store(CODES_KEY, null); $('co-codes-msg').textContent = ''; toggleCodes(false);
