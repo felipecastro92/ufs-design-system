@@ -3,12 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Page Builder — UFS Design System</title>
+  <title>The Prep Station</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="tokens.css">
   <style>
+    /* Brand fonts, served from fonts/ — same declarations as
+       handover/tokens.css. Root tokens.css only names the families, so
+       without these the page falls back to Plus Jakarta Sans for anyone
+       who doesn't have Unilever Shilling installed. */
+    @font-face {
+      font-family: 'Chefs Hand v3';
+      src: url('fonts/ChefsHandv3-Regular.woff2') format('woff2'),
+      url('fonts/ChefsHandv3-Regular.woff')  format('woff');
+      font-weight: 400;
+      font-style:  normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Unilever Shilling';
+      src: url('fonts/UnileverShilling.woff2') format('woff2'),
+      url('fonts/UnileverShilling.woff')  format('woff');
+      font-weight: 400;
+      font-style:  normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Unilever Shilling';
+      src: url('fonts/UnileverShilling-It.woff2') format('woff2'),
+      url('fonts/UnileverShilling-It.woff')  format('woff');
+      font-weight: 400;
+      font-style:  italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Unilever Shilling';
+      src: url('fonts/UnileverShilling-Md.woff2') format('woff2'),
+      url('fonts/UnileverShilling-Md.woff')  format('woff');
+      font-weight: 500 600;  /* covers --text-btn-w (600) and --text-h6-w (600) */
+      font-style:  normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Unilever Shilling';
+      src: url('fonts/UnileverShilling-Bd.woff2') format('woff2'),
+      url('fonts/UnileverShilling-Bd.woff')  format('woff');
+      font-weight: 700 900;  /* covers --text-h1-w through --text-h3-w (all 900) */
+      font-style:  normal;
+      font-display: swap;
+    }
+
     /* DS tokens now come from tokens.css (the project's single source of
        truth) rather than this file's own disconnected copy — removed the
        local :root duplicate that lived here (it was missing the entire
@@ -480,20 +525,26 @@
       width: 100%; flex: 1;
       transition: max-width 0.3s, margin 0.3s;
     }
+    /* Simulated device: a fixed 390 x 844 screen (iPhone 14), whatever
+       the browser window's own height. The 3px frame sits outside the
+       screen (hence +6px on both axes) and the scrollbar is hidden, as
+       on a phone, so the page gets the full 390px. Longer pages scroll
+       inside the frame; on a window shorter than the device,
+       .pb-canvas-wrap scrolls to reach the rest of the frame. */
     .pb-canvas-inner.is-mobile {
-      max-width: 390px;
+      --device-w: 390px; --device-h: 844px;
+      flex: none;
+      max-width: calc(var(--device-w) + 6px);
+      height: calc(var(--device-h) + 6px);
       margin: 24px auto;
       border-radius: 28px;
-      /* overflow-y:auto (not hidden) so a page taller than the frame
-         scrolls inside it instead of being clipped — any non-"visible"
-         overflow value still respects border-radius for the rounded
-         phone-frame clipping, so the corners stay intact either way. */
       overflow-y: auto; overflow-x: hidden;
+      scrollbar-width: none;
       box-shadow: var(--shadow-lg);
       border: 3px solid var(--color-squid-500);
     }
-    .pb-canvas-inner.is-mobile::-webkit-scrollbar { width: 4px; }
-    .pb-canvas-inner.is-mobile::-webkit-scrollbar-thumb { background: var(--color-mushroom-500); border-radius: 2px; }
+    .pb-canvas-inner.is-mobile::-webkit-scrollbar { display: none; }
+    .pb-canvas-inner.is-mobile .pb-empty { min-height: var(--device-h); }
 
     /* Drop zone highlight when dragging from library */
     .pb-canvas-inner.drop-active {
@@ -3690,7 +3741,7 @@
   ============================================================ -->
   <header class="pb-header">
     <div class="pb-header-title">
-      Page Builder
+      The Prep Station
       <span class="pb-header-subtitle">Webmaster preview tool</span>
     </div>
 
@@ -3704,7 +3755,7 @@
             <path d="M6 13h6M9 11v2"/>
           </svg>
         </button>
-        <button class="pb-vp-btn" onclick="PB.setViewport('mobile',this)" title="Mobile (390px)">
+        <button class="pb-vp-btn" onclick="PB.setViewport('mobile',this)" title="Mobile (390 × 844)">
           <svg width="11" height="16" viewBox="0 0 11 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <rect x="1" y="1" width="9" height="14" rx="2"/>
             <circle cx="5.5" cy="12.5" r="0.8" fill="currentColor" stroke="none"/>
@@ -4280,6 +4331,11 @@
         // transparent gap with black.
         const bg = getComputedStyle(wrapEl).backgroundColor || '#ffffff';
         canvasEl.classList.add('pb-exporting');
+        // Capture from the top: the nav is position:sticky, so exporting
+        // while scrolled would draw it shifted down inside its section.
+        // Both scrollers (device frame, canvas area) are restored after.
+        const scrollers = [canvasEl.parentElement, wrapEl].map(el => [el, el.scrollTop]);
+        scrollers.forEach(([el]) => { el.scrollTop = 0; });
 
         const SCALE = 2;
         // Name tags: measured now, while the sections are laid out exactly
@@ -4299,7 +4355,7 @@
             const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
             const a = document.createElement('a');
             a.href = dataUrl;
-            a.download = `page-builder-export-${stamp}.${format}`;
+            a.download = `prep-station-export-${stamp}.${format}`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -4319,6 +4375,7 @@
           })
           .finally(() => {
             canvasEl.classList.remove('pb-exporting');
+            scrollers.forEach(([el, top]) => { el.scrollTop = top; });
             btn.disabled = false;
             btn.innerHTML = originalLabel;
           });
