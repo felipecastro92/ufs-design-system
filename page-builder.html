@@ -548,7 +548,6 @@
       border: 3px solid var(--color-squid-500);
     }
     .pb-canvas-inner.is-mobile::-webkit-scrollbar { display: none; }
-    .pb-canvas-inner.is-mobile .pb-empty { min-height: var(--device-h); }
 
     /* Drop zone highlight when dragging from library */
     .pb-canvas-inner.drop-active {
@@ -559,7 +558,7 @@
     /* Empty state */
     .pb-empty {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: calc(100vh - var(--pb-header-h));
+      min-height: 360px;
       padding: 40px; text-align: center;
       pointer-events: none;
     }
@@ -618,6 +617,12 @@
     }
 
     .pb-spacer { flex: 1; }
+
+    /* Fixed Navigation / Footer: lock in place of the drag handle. */
+    .pb-lock-icon {
+      width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.4); flex-shrink: 0;
+    }
 
     .pb-var-group {
       display: flex; gap: 1px; background: rgba(255,255,255,0.07);
@@ -3893,10 +3898,12 @@
         { label: 'Footer',            types: ['footer'] },
       ],
 
-      // Left out of the library panel (and its search) only — still fully
+      // Navigation and Footer are fixed parts of every page (see LOCKED),
+      // so they're never offered here. The rest are left out of the
+      // library panel (and its search) only — still fully
       // registered, so layout plans and existing canvases that use them
       // keep rendering. Remove a type from this list to show it again.
-      HIDDEN: ['product-hero', 'recipe-hero', 'training-hero', 'split-row', 'ingredients-panel', 'steps-panel', 'filters-catalog'],
+      HIDDEN: ['nav', 'footer', 'product-hero', 'recipe-hero', 'training-hero', 'split-row', 'ingredients-panel', 'steps-panel', 'filters-catalog'],
 
       // Thumbnail treatment per section — 'nav'/'footer' keep their own
       // bespoke mini-mockup (pre-existing), everything else uses one of
@@ -3985,9 +3992,12 @@
 
       renderLibrary() {
         const lib = document.getElementById('pb-library');
-        lib.innerHTML = this.GROUPS.map(g => `
+        lib.innerHTML = this.GROUPS
+          .map(g => ({ label: g.label, types: g.types.filter(type => !this.HIDDEN.includes(type)) }))
+          .filter(g => g.types.length)
+          .map(g => `
           <div class="pb-lib-group-label">${g.label}</div>
-          ${g.types.filter(type => !this.HIDDEN.includes(type)).map(type => {
+          ${g.types.map(type => {
             const variants = this.VARIANTS[type] || [];
             const meta = variants.length > 1 ? variants.map(v => this.VAR_LABELS[v] || v).join(' · ') : 'Default';
             return `<div class="pb-lib-item" data-type="${type}">
@@ -4022,6 +4032,7 @@
 
       /* ── Init ──────────────────────────────────────────────── */
       init() {
+        this._ensureFrame();
         this.renderLibrary();
         this.render();
 
@@ -4078,23 +4089,52 @@
       },
 
       /* ── State ─────────────────────────────────────────────── */
+      // Navigation and Footer are the page's fixed frame: always
+      // this.sections[0] and the last entry, never dragged, removed or
+      // cleared. They stay ordinary section objects otherwise, so inline
+      // editing, image replace and export work on them unchanged.
+      LOCKED: ['nav', 'footer'],
+
+      _isLocked(sec) { return !!sec && this.LOCKED.includes(sec.type); },
+
+      // Puts the frame back in place: keeps an existing nav/footer (and
+      // its edits), creates any that's missing, and moves them to the
+      // two ends whatever order they were in.
+      _ensureFrame() {
+        const find = type => this.sections.find(s => s.type === type)
+          || { id: 'sec-' + type, type, variant: this.DEFAULT_VARIANT[type] || 'default', locked: true };
+        const nav = find('nav'), footer = find('footer');
+        this.sections = [nav, ...this.sections.filter(s => !this._isLocked(s)), footer];
+      },
+
+      // Index range content sections may occupy: after the nav, up to
+      // (and including the slot just before) the footer.
+      _clampIndex(idx) {
+        return Math.min(Math.max(idx, 1), this.sections.length - 1);
+      },
+
       addSection(type, insertBeforeId) {
-        const id = 'sec-' + Date.now();
+        if (this.LOCKED.includes(type)) return null;
+        const id = 'sec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         const variant = this.DEFAULT_VARIANT[type] || 'dark';
         const sec = { id, type, variant };
+        let idx = this.sections.length - 1; // default: just above the footer
         if (insertBeforeId) {
-          const idx = this.sections.findIndex(s => s.id === insertBeforeId);
-          this.sections.splice(idx >= 0 ? idx : this.sections.length, 0, sec);
-        } else {
-          this.sections.push(sec);
+          const found = this.sections.findIndex(s => s.id === insertBeforeId);
+          if (found >= 0) idx = found;
         }
+        this.sections.splice(this._clampIndex(idx), 0, sec);
         this.render();
+        return sec;
       },
 
       removeSection(id) {
-        this.sections = this.sections.filter(s => s.id !== id);
+        this.sections = this.sections.filter(s => s.id !== id || this._isLocked(s));
         this.render();
       },
+
+      // Sections the user placed, i.e. everything between nav and footer.
+      _contentSections() { return this.sections.filter(s => !this._isLocked(s)); },
 
       setVariant(id, variant) {
         const sec = this.sections.find(s => s.id === id);
@@ -4183,8 +4223,12 @@
             return;
           }
 
-          this.addSection(entry.type);
-          const sec = this.sections[this.sections.length - 1];
+          if (this.LOCKED.includes(entry.type)) {
+            result.skipped.push(`entry ${i}: ${this.LABELS[entry.type]} is fixed on every page, not added from a plan`);
+            return;
+          }
+
+          const sec = this.addSection(entry.type);
 
           if (entry.variant) {
             const validVariants = this.VARIANTS[entry.type] || [];
@@ -4272,9 +4316,10 @@
       },
 
       clear() {
-        if (!this.sections.length) return;
-        if (confirm('Remove all sections from the canvas?')) {
+        if (!this._contentSections().length) return;
+        if (confirm('Remove all sections from the canvas? Navigation and Footer stay.')) {
           this.sections = [];
+          this._ensureFrame();
           this.render();
         }
       },
@@ -4298,7 +4343,7 @@
           alert('The export library failed to load (needs an internet connection) — check your connection and try again.');
           return;
         }
-        if (!this.sections.length) {
+        if (!this._contentSections().length) {
           alert('Add at least one section to the canvas before exporting.');
           return;
         }
@@ -4466,8 +4511,9 @@
         const canvas = document.getElementById('pb-canvas');
         const badge  = document.getElementById('pb-count');
 
-        if (!this.sections.length) {
-          canvas.innerHTML = `
+        const n = this._contentSections().length;
+        badge.innerHTML = n ? `<span>${n}</span> section${n !== 1 ? 's' : ''}` : 'Canvas is empty';
+        const emptyHTML = n ? '' : `
             <div class="pb-empty">
               <div class="pb-empty-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -4480,12 +4526,6 @@
               <div class="pb-empty-title">Start building your page</div>
               <div class="pb-empty-desc">Drag sections from the left panel onto this canvas to compose your page layout.</div>
             </div>`;
-          badge.innerHTML = 'Canvas is empty';
-          return;
-        }
-
-        const n = this.sections.length;
-        badge.innerHTML = `<span>${n}</span> section${n !== 1 ? 's' : ''}`;
 
         // Carousel tracks are native scrollers — remember where each one
         // was (keyed by section + track index) so an inline edit or image
@@ -4498,7 +4538,10 @@
           list.push(t.scrollLeft);
         });
 
-        canvas.innerHTML = this.sections.map(sec => this._sectionHTML(sec)).join('');
+        // Empty state sits between the fixed nav and footer.
+        canvas.innerHTML = this.sections.map((sec, i) =>
+          (i === this.sections.length - 1 ? emptyHTML : '') + this._sectionHTML(sec)
+        ).join('');
 
         Object.keys(trackScroll).forEach(hostId => {
           const host = document.getElementById(hostId);
@@ -4717,29 +4760,32 @@
             </select>`;
         }
 
+        const locked = this._isLocked(sec);
         return `
-          <div class="pb-section" id="pbs-${sec.id}">
+          <div class="pb-section${locked ? ' pb-section--locked' : ''}" id="pbs-${sec.id}">
             <div class="pb-section-bar">
-              <div class="pb-drag-handle" id="dh-${sec.id}" title="Drag to reorder">
+              ${locked ? `<span class="pb-lock-icon" title="Fixed on every page">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>
+              </span>` : `<div class="pb-drag-handle" id="dh-${sec.id}" title="Drag to reorder">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
                   <circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/>
                   <circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/>
                   <circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/>
                 </svg>
-              </div>
-              <span class="pb-section-label">${this.LABELS[sec.type]}</span>
+              </div>`}
+              <span class="pb-section-label">${this.LABELS[sec.type]}${locked ? ' · Fixed' : ''}</span>
               <div class="pb-spacer"></div>
               ${cardTypeHTML}
               ${splitRowHTML}
               ${teaserColsHTML}
               ${pathwaysCountHTML}
               ${varHTML}
-              <button class="pb-remove-btn" onclick="PB.removeSection('${sec.id}')" title="Remove section">
+              ${locked ? '' : `<button class="pb-remove-btn" onclick="PB.removeSection('${sec.id}')" title="Remove section">
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <line x1="1.5" y1="1.5" x2="10.5" y2="10.5"/>
                   <line x1="10.5" y1="1.5" x2="1.5" y2="10.5"/>
                 </svg>
-              </button>
+              </button>`}
             </div>
             <div class="pb-section-content">${this._renderContent(sec)}</div>
           </div>`;
@@ -4748,11 +4794,18 @@
       _bindSection(id) {
         const el     = document.getElementById('pbs-' + id);
         const handle = document.getElementById('dh-' + id);
-        if (!el || !handle) return;
+        if (!el) return;
+        // Dropping onto the fixed nav always lands below it, onto the
+        // fixed footer always above it.
+        const own = this.sections.find(s => s.id === id);
+        const forceBefore = own && own.type === 'footer' ? true : own && own.type === 'nav' ? false : null;
+        const before = e => forceBefore !== null ? forceBefore : e.clientY < el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
 
-        // Only draggable via handle
-        handle.addEventListener('mousedown', () => el.setAttribute('draggable', 'true'));
-        document.addEventListener('mouseup', () => el.setAttribute('draggable', 'false'), { once: true });
+        // Only draggable via handle (locked sections have none)
+        if (handle) {
+          handle.addEventListener('mousedown', () => el.setAttribute('draggable', 'true'));
+          document.addEventListener('mouseup', () => el.setAttribute('draggable', 'false'), { once: true });
+        }
 
         el.addEventListener('dragstart', e => {
           if (el.getAttribute('draggable') !== 'true') { e.preventDefault(); return; }
@@ -4773,8 +4826,7 @@
         el.addEventListener('dragover', e => {
           if (!this._dragId && !this._dragType) return;
           e.preventDefault(); e.stopPropagation();
-          const rect = el.getBoundingClientRect();
-          const isBefore = e.clientY < rect.top + rect.height / 2;
+          const isBefore = before(e);
           document.querySelectorAll('.pb-section').forEach(e => e.classList.remove('drop-top','drop-bottom'));
           el.classList.add(isBefore ? 'drop-top' : 'drop-bottom');
         });
@@ -4785,26 +4837,24 @@
 
         el.addEventListener('drop', e => {
           e.preventDefault(); e.stopPropagation();
-          const rect    = el.getBoundingClientRect();
-          const isBefore = e.clientY < rect.top + rect.height / 2;
+          const isBefore = before(e);
           el.classList.remove('drop-top','drop-bottom');
 
           if (this._dragType) {
             // Library drop at specific position
-            const newId  = 'sec-' + Date.now();
-            const newSec = { id: newId, type: this._dragType, variant: this.DEFAULT_VARIANT[this._dragType] || 'dark' };
-            const toIdx  = this.sections.findIndex(s => s.id === id);
-            this.sections.splice(isBefore ? toIdx : toIdx + 1, 0, newSec);
+            const type = this._dragType;
             this._dragType = null;
             document.getElementById('pb-canvas-inner').classList.remove('drop-active');
-            this.render();
+            const toIdx  = this.sections.findIndex(s => s.id === id);
+            const next   = this.sections[isBefore ? toIdx : toIdx + 1];
+            this.addSection(type, next ? next.id : undefined);
 
           } else if (this._dragId && this._dragId !== id) {
             // Reorder
             const fromIdx = this.sections.findIndex(s => s.id === this._dragId);
             const [moved] = this.sections.splice(fromIdx, 1);
             const toIdx   = this.sections.findIndex(s => s.id === id);
-            this.sections.splice(isBefore ? toIdx : toIdx + 1, 0, moved);
+            this.sections.splice(this._clampIndex(isBefore ? toIdx : toIdx + 1), 0, moved);
             this._dragId = null;
             this.render();
           }
